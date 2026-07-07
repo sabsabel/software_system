@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun - User Profile</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        .profile-page-wrapper {
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        /* ── Hero Banner ── */
+        .profile-hero {
+            height: 160px;
+            background: linear-gradient(135deg, #6B8A9E 0%, #8ba1b1 50%, #a5c2d9 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .profile-hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.07'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* ── Main Content ── */
+        .profile-content {
+            padding: 0 30px 40px;
+            max-width: 1100px;
+        }
+
+        /* ── Profile Card ── */
+        .profile-card-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+            margin-top: -60px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ── Left Card ── */
+        .profile-identity-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(107, 138, 158, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .identity-top {
+            padding: 30px 24px 24px;
+            text-align: center;
+            border-bottom: 1px solid #f0f4f7;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+
+        .avatar-ring {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6B8A9E, #a5c2d9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 16px rgba(107, 138, 158, 0.35);
+            border: 4px solid white;
+        }
+
+        .online-dot {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            width: 16px;
+            height: 16px;
+            background: #28a745;
+            border-radius: 50%;
+            border: 3px solid white;
+        }
+
+        .profile-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 4px;
+            text-transform: capitalize;
+        }
+
+        .profile-email-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #718096;
+            background: #f7fafc;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 8px;
+        }
+
+        .profile-phone-tag {
+            font-size: 0.82rem;
+            color: #8ba1b1;
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* Stat mini-row */
+        .mini-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid #f0f4f7;
+        }
+
+        .mini-stat-item {
+            padding: 16px 8px;
+            text-align: center;
+            border-right: 1px solid #f0f4f7;
+        }
+
+        .mini-stat-item:last-child { border-right: none; }
+
+        .mini-stat-count {
+            display: block;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2d3748;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .mini-stat-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #a0aec0;
+            font-weight: 600;
+        }
+
+        .count-pending { color: #d69e2e; }
+        .count-accepted { color: #38a169; }
+        .count-finish { color: #3182ce; }
+
+        /* Profile Actions */
+        .identity-actions {
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .btn-edit-profile {
+            width: 100%;
+            padding: 11px;
+            background: #f7fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            color: #4a5568;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit-profile:hover {
+            background: #edf2f7;
+            border-color: #8ba1b1;
+            color: #2d3748;
+        }
+
+        .btn-save-profile {
+            width: 100%;
+            padding: 11px;
+            background: linear-gradient(135deg, #28a745, #20c049);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-save-profile:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* ── Right Card ── */
+        .profile-details-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(107, 138, 158, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-section {
+            padding: 24px 28px;
+            border-bottom: 1px solid #f0f4f7;
+        }
+
+        .card-section:last-child { border-bottom: none; }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .section-header-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .icon-blue { background: #ebf4ff; color: #3182ce; }
+        .icon-orange { background: #fff5eb; color: #dd6b20; }
+        .icon-green { background: #f0fff4; color: #38a169; }
+
+        .section-title-text {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #4a5568;
+        }
+
+        /* Detail Row */
+        .detail-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f7fafc;
+        }
+
+        .detail-row:last-child { border-bottom: none; }
+
+        .detail-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #a0aec0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-label i { font-size: 0.95rem; }
+
+        .detail-value {
+            font-size: 0.88rem;
+            color: #2d3748;
+            font-weight: 600;
+            text-align: right;
+        }
+
+        /* Status Badges */
+        .event-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: #ebf4ff;
+            color: #3182ce;
+        }
+
+        .event-badge.none {
+            background: #f7fafc;
+            color: #a0aec0;
+        }
+
+        /* Emergency Contact Grid */
+        .emergency-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .emergency-field {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .emergency-field-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #a0aec0;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .emergency-field-value {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        /* Download Receipt */
+        .btn-download-receipt {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #6B8A9E, #8ba1b1);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-download-receipt:hover {
+            background: linear-gradient(135deg, #5a7991, #7d93a4);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(107, 138, 158, 0.3);
+        }
+
+        /* Editable inputs */
+        .profile-edit-input {
+            width: 100%;
+            padding: 9px 13px;
+            border: 1.5px solid #a5c2d9;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem;
+            color: #2d3748;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .profile-edit-input:focus {
+            border-color: #6B8A9E;
+            box-shadow: 0 0 0 3px rgba(107, 138, 158, 0.15);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .profile-card-grid { grid-template-columns: 1fr; margin-top: -30px; }
+            .emergency-grid { grid-template-columns: 1fr; }
+            .profile-content { padding: 0 16px 30px; }
+        }
+
+        /* ── Avatar photo upload ── */
+        .avatar-ring { overflow: hidden; }
+        .avatar-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .avatar-upload-btn {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #2e4657;
+            color: white;
+            border: 3px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+        .avatar-upload-btn:hover { background: #5a7991; }
+        .avatar-upload-btn input[type="file"] { display: none; }
+
+        /* ── Editable field grid (used inside card sections) ── */
+        .field-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .field-grid .input-group { margin-bottom: 0; }
+        .field-grid label,
+        .form-field-label {
+            display: block;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #a0aec0;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .field-grid input,
+        .field-grid select {
+            padding: 11px 13px;
+            font-size: 0.85rem;
+            border-radius: 8px;
+        }
+        .field-display {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #2d3748;
+            padding: 11px 0 2px;
+        }
+        .readonly-note {
+            font-size: 0.7rem;
+            color: #cbd5e0;
+            margin-top: 4px;
+            display: block;
+        }
+        @media (max-width: 600px) {
+            .field-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ── Password / Security card ── */
+        .btn-change-password {
+            padding: 11px 20px;
+            background: #2e4657;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        .btn-change-password:hover { background: #5a7991; }
+
+        /* ── Save button loading spinner ── */
+        .btn-spinner {
+            width: 14px; height: 14px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: btn-spin 0.7s linear infinite;
+            display: none;
+        }
+        .btn-save-profile.is-loading .btn-spinner { display: inline-block; }
+        .btn-save-profile.is-loading .btn-save-label { opacity: 0.85; }
+        @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+        /* ── Toast notifications ── */
+        .toast-stack {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            border-radius: 10px;
+            padding: 13px 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-width: 260px;
+            animation: toast-in 0.25s ease;
+            border-left: 4px solid #28a745;
+            color: #2d3748;
+        }
+        .toast.toast-error { border-left-color: #d9534f; }
+        .toast i { font-size: 1.1rem; }
+        .toast.toast-error i { color: #d9534f; }
+        .toast:not(.toast-error) i { color: #28a745; }
+        @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="dashboard-page profile-page-wrapper">
+    <nav class="top-nav">
+        <button class="sidebar-toggle" id="sidebar-toggle">
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </button>
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge">
+            <span id="display-role">USER</span>: <span id="display-name">Demo User</span>
+        </div>
+        <div class="notif-bell-wrap">
+            <button class="notif-bell-btn" id="notif-bell-btn" type="button" title="Notifications" aria-label="Notifications">
+                <i class="ti ti-bell"></i>
+                <span class="notif-badge" id="notif-badge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header">Notifications</div>
+                <div class="notif-list" id="notif-list"></div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>FunRun</h2>
+            </div>
+            
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">MENU</p>
+                <a href="dashboard.html" class="sidebar-link">
+                    <i class="ti ti-layout-dashboard"></i>
+                    <span>Home</span>
+                </a>
+                <a href="profile.html" class="sidebar-link active">
+                    <i class="ti ti-user-circle"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="payment.html" class="sidebar-link">
+                    <i class="ti ti-wallet"></i>
+                    <span>Payments</span>
+                </a>
+                <a href="certificates.html" class="sidebar-link">
+                    <i class="ti ti-certificate"></i>
+                    <span>Certificates</span>
+                </a>
+                <a href="Eticket.html" class="sidebar-link">
+                    <i class="ti ti-ticket"></i>
+                    <span>E-Tickets</span>
+                </a>
+            </div>
+
+            <a href="index.html" class="sidebar-link sidebar-logout">
+                <i class="ti ti-logout"></i>
+                <span>Log Out</span>
+            </a>
+        </aside>
+
+        <main class="content-area" style="padding: 0; overflow-y: auto;">
+            <!-- Hero Banner -->
+            <div class="profile-hero"></div>
+
+            <div class="profile-content">
+                <div class="profile-card-grid">
+
+                    <!-- ── Left: Identity Card ── -->
+                    <div class="profile-identity-card">
+                        <div class="identity-top">
+                            <div class="avatar-wrapper">
+                                <div class="avatar-ring" id="initials">JD</div>
+                                <div class="online-dot"></div>
+                                <label class="avatar-upload-btn" title="Change photo">
+                                    <i class="ti ti-camera"></i>
+                                    <input type="file" id="avatar-upload-input" accept="image/*">
+                                </label>
+                            </div>
+                            <div class="profile-name" id="full-name">Juan Dela Cruz</div>
+                            <div class="profile-email-tag">
+                                <i class="ti ti-mail" style="font-size:0.8rem;"></i>
+                                <span id="user-email">juan@example.com</span>
+                            </div>
+                            <div class="profile-phone-tag" id="user-phone">09123456789</div>
+                        </div>
+
+                        <div class="mini-stats">
+                            <div class="mini-stat-item">
+                                <span class="mini-stat-count count-pending" id="count-pending">2</span>
+                                <span class="mini-stat-label">Pending</span>
+                            </div>
+                            <div class="mini-stat-item">
+                                <span class="mini-stat-count count-accepted" id="count-accepted">1</span>
+                                <span class="mini-stat-label">Accepted</span>
+                            </div>
+                            <div class="mini-stat-item">
+                                <span class="mini-stat-count count-finish" id="count-finish">3</span>
+                                <span class="mini-stat-label">Finished</span>
+                            </div>
+                        </div>
+
+                        <div class="identity-actions">
+                            <button class="btn-edit-profile" id="edit-btn" onclick="toggleEdit()">
+                                <i class="ti ti-pencil"></i> Edit Profile
+                            </button>
+                            <button class="btn-save-profile" id="save-btn" onclick="saveProfile()">
+                                <span class="btn-spinner"></span>
+                                <i class="ti ti-check"></i> <span class="btn-save-label">Save Changes</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ── Right: Details Card ── -->
+                    <div class="profile-details-card">
+
+                        <!-- Profile Information -->
+                        <div class="card-section">
+                            <div class="section-header">
+                                <div class="section-header-icon icon-blue">
+                                    <i class="ti ti-id-badge-2"></i>
+                                </div>
+                                <span class="section-title-text">Profile Information</span>
+                            </div>
+
+                            <div class="field-grid">
+                                <div class="input-group">
+                                    <label class="form-field-label">First Name</label>
+                                    <span class="field-display" id="disp-firstname">Juan</span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="form-field-label">Last Name</label>
+                                    <span class="field-display" id="disp-surname">Dela Cruz</span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="form-field-label">Username</label>
+                                    <span class="field-display" id="disp-username">Not set</span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="form-field-label">Email Address</label>
+                                    <span class="field-display" id="disp-email-field">juan@example.com</span>
+                                    <span class="readonly-note"><i class="ti ti-lock"></i> Email is your login ID and can't be changed here.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="form-field-label">Phone Number</label>
+                                    <span class="field-display" id="disp-phone-field">09123456789</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Registration Summary -->
+                        <div class="card-section">
+                            <div class="section-header">
+                                <div class="section-header-icon icon-blue">
+                                    <i class="ti ti-clipboard-list"></i>
+                                </div>
+                                <span class="section-title-text">Registration Summary</span>
+                            </div>
+
+                            <div class="detail-row">
+                                <span class="detail-label">
+                                    <i class="ti ti-trophy" style="color:#8ba1b1;"></i> Latest Event
+                                </span>
+                                <span class="detail-value">
+                                    <span class="event-badge" id="latest-event-badge">
+                                        <i class="ti ti-run" style="font-size:0.7rem;"></i> FunRun 2025
+                                    </span>
+                                </span>
+                            </div>
+
+                            <div class="detail-row">
+                                <span class="detail-label">
+                                    <i class="ti ti-calendar" style="color:#8ba1b1;"></i> Member Since
+                                </span>
+                                <span class="detail-value" id="member-since">May 2026</span>
+                            </div>
+                        </div>
+
+                        <!-- Personal Information -->
+                        <div class="card-section">
+                            <div class="section-header">
+                                <div class="section-header-icon icon-orange">
+                                    <i class="ti ti-user"></i>
+                                </div>
+                                <span class="section-title-text">Personal Information</span>
+                            </div>
+
+                            <div class="field-grid">
+                                <div class="input-group">
+                                    <label class="form-field-label">Gender</label>
+                                    <span class="field-display" id="disp-gender">Not set</span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="form-field-label">Birth Date</label>
+                                    <span class="field-display" id="disp-birthdate">Not set</span>
+                                </div>
+                                <div class="input-group" style="grid-column: span 2;">
+                                    <label class="form-field-label">Address</label>
+                                    <span class="field-display" id="disp-address">Not set</span>
+                                </div>
+                            </div>
+
+                            <div class="emergency-grid" style="margin-top:16px;">
+                                <div class="emergency-field">
+                                    <div class="emergency-field-label">Emergency Contact Name</div>
+                                    <div class="emergency-field-value" id="e-name">Maria Cruz</div>
+                                </div>
+                                <div class="emergency-field">
+                                    <div class="emergency-field-label">Emergency Contact Phone</div>
+                                    <div class="emergency-field-value" id="e-phone">09987654321</div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- ── Account Security ── -->
+                <div class="profile-details-card" style="margin-top:24px;">
+                    <div class="card-section">
+                        <div class="section-header">
+                            <div class="section-header-icon icon-orange">
+                                <i class="ti ti-shield-lock"></i>
+                            </div>
+                            <span class="section-title-text">Account Management &amp; Security</span>
+                        </div>
+
+                        <form id="password-change-form" onsubmit="return false;">
+                            <div class="field-grid">
+                                <div class="input-group password-field-wrap" style="grid-column: span 2;">
+                                    <label class="form-field-label">Current Password</label>
+                                    <input type="password" id="current-password-input" placeholder="Enter current password" autocomplete="current-password">
+                                    <button type="button" class="password-toggle-btn" onclick="fr_togglePasswordVisibility('current-password-input', this)" aria-label="Show password" aria-pressed="false">
+                                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                        <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-3.22 4.35M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                                    </button>
+                                </div>
+                                <div class="input-group password-field-wrap">
+                                    <label class="form-field-label">New Password</label>
+                                    <input type="password" id="new-password-input" placeholder="At least 8 characters" autocomplete="new-password">
+                                    <button type="button" class="password-toggle-btn" onclick="fr_togglePasswordVisibility('new-password-input', this)" aria-label="Show password" aria-pressed="false">
+                                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                        <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-3.22 4.35M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                                    </button>
+                                </div>
+                                <div class="input-group password-field-wrap">
+                                    <label class="form-field-label">Confirm New Password</label>
+                                    <input type="password" id="confirm-new-password-input" placeholder="Re-enter new password" autocomplete="new-password">
+                                    <button type="button" class="password-toggle-btn" onclick="fr_togglePasswordVisibility('confirm-new-password-input', this)" aria-label="Show password" aria-pressed="false">
+                                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                        <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-3.22 4.35M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <p style="font-size:0.72rem; color:#a0aec0; margin:10px 0 16px;"><i class="ti ti-info-circle"></i> For your security, we verify your current password before applying any change.</p>
+                            <button type="button" class="btn-change-password" onclick="changePassword()">
+                                <i class="ti ti-key"></i> Update Password
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <div class="toast-stack" id="toast-stack"></div>
+
+    <script>
+        // Fields covered by the single "Edit Profile" / "Save Changes" flow.
+        const FIELD_CONFIG = [
+            { id: 'disp-firstname', key: 'firstName', type: 'text', required: true },
+            { id: 'disp-surname',   key: 'surname',   type: 'text', required: true },
+            { id: 'disp-username',  key: 'username',  type: 'text', placeholder: 'Choose a username' },
+            { id: 'disp-phone-field', key: 'phone',   type: 'tel',  placeholder: '09XXXXXXXXX', maxlength: 11 },
+            { id: 'disp-gender',    key: 'gender',    type: 'select', options: ['Male', 'Female', 'Prefer not to say'] },
+            { id: 'disp-birthdate', key: 'birthDate', type: 'date' },
+            { id: 'disp-address',   key: 'address',   type: 'text', placeholder: 'Street, City, Province' }
+        ];
+
+        let isDirty = false;
+
+        function showToast(message, isError) {
+            const stack = document.getElementById('toast-stack');
+            const toast = document.createElement('div');
+            toast.className = 'toast' + (isError ? ' toast-error' : '');
+            toast.innerHTML = `<i class="ti ${isError ? 'ti-alert-circle' : 'ti-circle-check'}"></i><span>${message}</span>`;
+            stack.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.3s';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function displayNameFor(user) {
+            if (user.username && user.username.trim()) return user.username.trim();
+            return (user.firstName + ' ' + (user.surname || '')).trim();
+        }
+
+        function populateProfile(user) {
+            const dName = displayNameFor(user);
+
+            const initialsEl = document.getElementById('initials');
+            initialsEl.innerHTML = user.photo
+                ? `<img src="${user.photo}" alt="Profile photo">`
+                : ((user.firstName?.[0] || '') + (user.surname?.[0] || ''));
+
+            document.getElementById('display-name').textContent = dName;
+            document.getElementById('full-name').textContent    = dName;
+            document.getElementById('user-email').textContent   = user.email || 'Not Set';
+            document.getElementById('user-phone').textContent   = user.phone || 'No phone set';
+            document.getElementById('member-since').textContent = user.memberSince
+                ? new Date(user.memberSince).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                : new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+            document.getElementById('disp-firstname').textContent   = user.firstName || 'Not set';
+            document.getElementById('disp-surname').textContent     = user.surname || 'Not set';
+            document.getElementById('disp-username').textContent    = user.username || 'Not set';
+            document.getElementById('disp-email-field').textContent = user.email || 'Not set';
+            document.getElementById('disp-phone-field').textContent = user.phone || 'Not set';
+
+            document.getElementById('disp-gender').textContent    = user.gender || 'Not set';
+            document.getElementById('disp-birthdate').textContent = user.birthDate
+                ? new Date(user.birthDate + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                : 'Not set';
+            document.getElementById('disp-address').textContent = user.address || 'Not set';
+            document.getElementById('e-name').textContent  = user.ecName || 'Not set';
+            document.getElementById('e-phone').textContent = user.ecPhone || 'Not set';
+
+            renderActivitySummary(user.email);
+        }
+
+        // Mini-stats, latest-event badge, and Race History are all derived
+        // live from userActivities rather than hardcoded placeholders.
+        function renderActivitySummary(email) {
+            const activities = (JSON.parse(localStorage.getItem('userActivities')) || [])
+                .filter(a => a.userEmail === email);
+
+            const pending  = activities.filter(a => a.status === 'PENDING').length;
+            const accepted = activities.filter(a => a.status === 'ACCEPTED').length;
+            const finished = activities.filter(a => a.status === 'FINISH').sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            document.getElementById('count-pending').textContent  = pending;
+            document.getElementById('count-accepted').textContent = accepted;
+            document.getElementById('count-finish').textContent   = finished.length;
+
+            const latestBadge = document.getElementById('latest-event-badge');
+            const mostRecent = activities.slice().sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+            latestBadge.innerHTML = mostRecent
+                ? `<i class="ti ti-run" style="font-size:0.7rem;"></i> ${mostRecent.event}`
+                : `<i class="ti ti-run" style="font-size:0.7rem;"></i> No events yet`;
+            latestBadge.classList.toggle('none', !mostRecent);
+        }
+
+        function toggleEdit() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+            FIELD_CONFIG.forEach(f => {
+                const el  = document.getElementById(f.id);
+                const val = currentUser[f.key] || '';
+                if (f.type === 'select') {
+                    const opts = f.options.map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}</option>`).join('');
+                    el.innerHTML = `<select class="profile-edit-input" data-field="${f.key}"><option value="">Select...</option>${opts}</select>`;
+                } else {
+                    el.innerHTML = `<input type="${f.type}" class="profile-edit-input" data-field="${f.key}" placeholder="${f.placeholder || ''}" ${f.maxlength ? `maxlength="${f.maxlength}"` : ''} value="${val}">`;
+                }
+            });
+
+            document.getElementById('e-name').innerHTML =
+                `<input type="text" class="profile-edit-input" data-field="ecName" placeholder="Contact name" value="${currentUser.ecName || ''}">`;
+            document.getElementById('e-phone').innerHTML =
+                `<input type="text" class="profile-edit-input" data-field="ecPhone" placeholder="09XXXXXXXXX" maxlength="11" value="${currentUser.ecPhone || ''}">`;
+
+            isDirty = false;
+            document.querySelectorAll('.profile-edit-input').forEach(inp => {
+                inp.addEventListener('input', () => { isDirty = true; });
+            });
+
+            document.getElementById('edit-btn').style.display = 'none';
+            document.getElementById('save-btn').style.display = 'flex';
+        }
+
+        function saveProfile() {
+            const saveBtn = document.getElementById('save-btn');
+            const patch = {};
+            document.querySelectorAll('.profile-edit-input').forEach(inp => {
+                patch[inp.dataset.field] = inp.value.trim();
+            });
+
+            if (!patch.firstName) { showToast('First name is required.', true); return; }
+            if (!patch.surname)   { showToast('Last name is required.', true); return; }
+            if (patch.phone && !/^\d{10,11}$/.test(patch.phone)) {
+                showToast('Please enter a valid 10–11 digit phone number.', true); return;
+            }
+            if (patch.ecPhone && !/^\d{10,11}$/.test(patch.ecPhone)) {
+                showToast('Please enter a valid emergency contact number.', true); return;
+            }
+
+            saveBtn.classList.add('is-loading');
+            saveBtn.disabled = true;
+
+            // Small delay so the loading state is visible — this app has no
+            // real network round-trip, but the UX should behave as if it does.
+            setTimeout(() => {
+                let updated;
+                try {
+                    updated = fr_updateCurrentUser(patch);
+                } catch (err) {
+                    saveBtn.classList.remove('is-loading');
+                    saveBtn.disabled = false;
+                    showToast('Something went wrong saving your profile. Please try again.', true);
+                    return;
+                }
+                saveBtn.classList.remove('is-loading');
+                saveBtn.disabled = false;
+                isDirty = false;
+                document.getElementById('edit-btn').style.display = 'flex';
+                saveBtn.style.display = 'none';
+                populateProfile(updated);
+                showToast('Profile updated successfully!');
+            }, 600);
+        }
+
+        function changePassword() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            const current = document.getElementById('current-password-input').value;
+            const next    = document.getElementById('new-password-input').value;
+            const confirm = document.getElementById('confirm-new-password-input').value;
+
+            if (!current) { showToast('Please enter your current password.', true); return; }
+            if (!fr_verifyCurrentPassword(currentUser.email, current)) {
+                showToast('Current password is incorrect.', true); return;
+            }
+            if (!next || next.length < 8) { showToast('New password must be at least 8 characters.', true); return; }
+            if (next !== confirm) { showToast('New password and confirmation do not match.', true); return; }
+            if (currentUser.email === 'admin@funrun.com') {
+                showToast('The demo admin password cannot be changed here.', true); return;
+            }
+
+            fr_updateCurrentUser({ password: next });
+            document.getElementById('password-change-form').reset();
+            showToast('Password updated successfully!');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is logged in
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser) {
+                // Redirect to login if not authenticated
+                window.location.href = 'index.html';
+                return;
+            }
+
+            populateProfile(currentUser);
+            fr_initNotifBell(currentUser.email);
+
+            document.getElementById('avatar-upload-input').addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) { showToast('Please choose an image file.', true); return; }
+                if (file.size > 2 * 1024 * 1024) { showToast('Image must be smaller than 2MB.', true); return; }
+
+                const reader = new FileReader();
+                reader.onload = function (evt) {
+                    const updated = fr_updateCurrentUser({ photo: evt.target.result });
+                    populateProfile(updated);
+                    showToast('Profile photo updated!');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Unsaved-changes warning: if the person is mid-edit and tries to
+            // leave the page, the browser shows its native confirmation.
+            window.addEventListener('beforeunload', function (e) {
+                if (isDirty) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    if (isDirty && !confirm('You have unsaved profile changes. Leave this page anyway?')) {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (window.innerWidth <= 768) {
+                        toggleSidebar();
+                    }
+                });
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

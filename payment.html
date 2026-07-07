@@ -1,0 +1,1148 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun - Payment Status</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        /* Specific Styles for Receipt Buttons */
+        .receipt-btn-small {
+            background-color: #8ba1b1;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .receipt-btn-small:hover:not(.disabled) {
+            background-color: #5a7283;
+        }
+
+        .receipt-btn-small.disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .payment-status-msg {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            white-space: normal;
+        }
+
+        .payment-status-wait {
+            color: #856404;
+            background-color: #fff3cd;
+        }
+
+        .payment-status-rejected {
+            color: #721c24;
+            background-color: #f8d7da;
+        }
+
+        .payment-method-select-card.disabled-method {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+            position: relative;
+        }
+
+        .payment-method-select-card.disabled-method::after {
+            content: "Unavailable";
+            display: block;
+            font-size: 0.65rem;
+            font-weight: bold;
+            color: #d9534f;
+            margin-top: 4px;
+        }
+
+        /* QR Scanner Styles */
+        .qr-scanner-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .scanner-frame {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 30px auto;
+            border: 3px solid #007bff;
+            border-radius: 12px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 123, 255, 0.3);
+        }
+
+        .scanner-overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, 
+                transparent 0%, 
+                rgba(0, 0, 0, 0.3) 45%,
+                rgba(0, 123, 255, 0.2) 50%,
+                rgba(0, 0, 0, 0.3) 55%,
+                transparent 100%);
+        }
+
+        .scanner-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, 
+                transparent, 
+                #28a745 50%, 
+                transparent);
+            top: 50%;
+            animation: scanLine 2s infinite;
+            z-index: 2;
+        }
+
+        @keyframes scanLine {
+            0% { top: 0%; }
+            50% { top: 50%; }
+            100% { top: 100%; }
+        }
+
+        .scanner-corners {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+        }
+
+        .corner {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #28a745;
+        }
+
+        .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .corner-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+        .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+        .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+        .scanner-text {
+            position: absolute;
+            bottom: -50px;
+            width: 100%;
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #1a1a1a 25%, transparent 25%);
+            background-size: 40px 40px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #28a745;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        .payment-info-box {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .payment-info-box p {
+            margin: 5px 0;
+            font-size: 0.95rem;
+        }
+
+        .payment-info-box strong {
+            color: #333;
+        }
+
+        .payment-info-box span {
+            color: #d9534f;
+            font-weight: bold;
+        }
+
+        .scanner-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .scanner-buttons button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .confirm-btn {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .confirm-btn:hover {
+            background-color: #218838;
+        }
+
+        .back-btn {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .back-btn:hover {
+            background-color: #5a6268;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #e7f3ff;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+            color: #004085;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffc107;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-dot.success {
+            background: #28a745;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Receipt Styles */
+        .receipt-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #f5f7fa 0%, #ffffff 100%);
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .receipt-success-icon {
+            width: 80px;
+            height: 80px;
+            background: #28a745;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 48px;
+            animation: scaleIn 0.5s ease-out;
+        }
+
+        @keyframes scaleIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        .receipt-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+            margin: 15px 0 10px 0;
+        }
+
+        .receipt-subtitle {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        .receipt-message {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .receipt-details {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        .receipt-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.95rem;
+        }
+
+        .receipt-detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .receipt-detail-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .receipt-detail-value {
+            color: #333;
+            font-weight: bold;
+        }
+
+        .receipt-amount {
+            font-size: 1.5rem;
+            color: #28a745;
+            font-weight: bold;
+            padding: 15px 0;
+            border-top: 2px solid #f0f0f0;
+            border-bottom: 2px solid #f0f0f0;
+            margin: 10px 0;
+        }
+
+        .receipt-footer {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        .receipt-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .receipt-button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .receipt-button-primary {
+            background: #5850ec;
+            color: white;
+        }
+
+        .receipt-button-primary:hover {
+            background: #4c3fd7;
+        }
+
+        .receipt-button-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .receipt-button-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        /* Payment Method Selection View */
+        .method-selection-container {
+            max-width: 420px;
+            margin: 0 auto;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .payment-method-select-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 24px 0 20px;
+        }
+
+        .payment-method-select-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 22px 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        .payment-method-select-card:hover {
+            border-color: #8ba1b1;
+            background: #f0f7ff;
+        }
+
+        .payment-method-select-card.selected {
+            border-color: #5a7991;
+            background: #e8f0f7;
+        }
+
+        .payment-method-select-card i {
+            font-size: 1.8rem;
+            color: #8ba1b1;
+        }
+
+        .payment-method-select-card.selected i {
+            color: #5a7991;
+        }
+
+        .payment-method-select-card span {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .payment-method-select-card.selected span {
+            color: #5a7991;
+        }
+
+        /* Proof of Payment Upload View */
+        .proof-upload-container {
+            max-width: 420px;
+            margin: 0 auto;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .proof-upload-box {
+            border: 2px dashed #c0cfe0;
+            border-radius: 12px;
+            padding: 32px 20px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 20px 0;
+        }
+
+        .proof-upload-box:hover {
+            border-color: #5a7991;
+            background: #eaf0f5;
+        }
+
+        .proof-upload-box i {
+            font-size: 2.6rem;
+            color: #8ba1b1;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .proof-upload-box p {
+            color: #666;
+            font-size: 0.88rem;
+            margin: 4px 0;
+        }
+
+        .proof-preview {
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            border-radius: 8px;
+            margin-top: 12px;
+            display: none;
+            border: 1px solid #e2e8f0;
+        }
+
+        .proof-upload-info {
+            background: #e7f3ff;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 0.83rem;
+            color: #004085;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        /* Print styling */
+        @media print {
+            .receipt-buttons {
+                display: none;
+            }
+        }
+
+        /* Print styling to hide sidebar/nav when printing receipt */
+        @media print {
+            .sidebar, .top-nav, .view-all-btn, .receipt-btn-small {
+                display: none !important;
+            }
+            .glass-panel {
+                box-shadow: none;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <button class="sidebar-toggle" id="sidebar-toggle">
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </button>
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span id="display-role">USER</span>: <span id="display-name">Guest</span></div>
+        <div class="notif-bell-wrap">
+            <button class="notif-bell-btn" id="notif-bell-btn" type="button" title="Notifications" aria-label="Notifications">
+                <i class="ti ti-bell"></i>
+                <span class="notif-badge" id="notif-badge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header">Notifications</div>
+                <div class="notif-list" id="notif-list"></div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+   <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>FunRun</h2>
+            </div>
+            
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">MENU</p>
+                <a href="dashboard.html" class="sidebar-link">
+                    <i class="ti ti-layout-dashboard"></i>
+                    <span>Home</span>
+                </a>
+                <a href="profile.html" class="sidebar-link">
+                    <i class="ti ti-user-circle"></i>
+                    <span>Profile</span>
+                </a>
+                 <a href="payment.html" class="sidebar-link active">
+                    <i class="ti ti-wallet"></i>
+                    <span>Payments</span>
+                </a>
+                <a href="certificates.html" class="sidebar-link">
+                    <i class="ti ti-certificate"></i>
+                    <span>Certificates</span>
+                </a>
+                <a href="Eticket.html" class="sidebar-link">
+                    <i class="ti ti-ticket"></i>
+                    <span>E-Tickets</span>
+                </a>
+            </div>
+
+            <a href="index.html" class="sidebar-link sidebar-logout">
+                <i class="ti ti-logout"></i>
+                <span>Log Out</span>
+            </a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="page-title">TRANSACTION HISTORY</h1>
+                
+                <div id="payment-list-view" class="payment-container">
+                    <table class="activity-table">
+                        <thead>
+                            <tr>
+                                <th>TRANSACTION ID</th>
+                                <th>EVENT NAME</th>
+                                <th>AMOUNT</th>
+                                <th>STATUS</th>
+                                <th>REFUND</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payment-table-body">
+                            </tbody>
+                    </table>
+                </div>
+
+                <!-- Refund Details Modal -->
+                <div class="proof-lightbox" id="refund-details-modal">
+                    <div class="proof-lightbox-inner">
+                        <div class="proof-lightbox-header">
+                            <span><i class="ti ti-receipt-refund"></i> Refund Details</span>
+                            <button class="close-lightbox" onclick="closeRefundDetails()">&times;</button>
+                        </div>
+                        <div class="proof-lightbox-body" id="refund-details-body" style="text-align:left;"></div>
+                    </div>
+                </div>
+
+                <!-- STEP 1b: Payment Method Selection -->
+                <div id="method-select-view" style="display: none; text-align: center; padding: 40px;">
+                    <h2 style="margin-bottom: 10px;">SELECT PAYMENT METHOD</h2>
+                    <p style="color: #666; margin-bottom: 10px;">Choose how you'd like to pay for this registration.</p>
+
+                    <div class="method-selection-container">
+                        <div class="payment-info-box" style="text-align:left;">
+                            <p><strong>Transaction ID:</strong> <span id="ms-txn-id">-</span></p>
+                            <p><strong>Event:</strong> <span id="ms-event-name">-</span></p>
+                            <p><strong>Amount:</strong> <span id="ms-amount" style="color: #28a745;">&#8369;0.00</span></p>
+                        </div>
+
+                        <div class="payment-method-select-grid">
+                            <div class="payment-method-select-card" onclick="selectMethod('GCash', this)">
+                                <i class="ti ti-device-mobile-dollar"></i>
+                                <span>GCash</span>
+                            </div>
+                            <div class="payment-method-select-card" onclick="selectMethod('Maya', this)">
+                                <i class="ti ti-credit-card"></i>
+                                <span>Maya</span>
+                            </div>
+                            <div class="payment-method-select-card" onclick="selectMethod('Bank Transfer', this)">
+                                <i class="ti ti-building-bank"></i>
+                                <span>Bank Transfer</span>
+                            </div>
+                            <div class="payment-method-select-card disabled-method" title="Cash on Site is currently unavailable.">
+                                <i class="ti ti-cash"></i>
+                                <span>Cash on Site</span>
+                            </div>
+
+                            </div>
+                        </div>
+                        <p style="color:#999; font-size:0.78rem; margin-top:6px;">Cash on Site is currently unavailable. Please pay online after approval.</p>
+
+                        <div class="scanner-buttons">
+                            <button class="confirm-btn" onclick="proceedToQR()">PROCEED TO PAYMENT</button>
+                            <button class="back-btn" onclick="backToListFromMethod()">BACK</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Proof of Payment Upload -->
+                <div id="proof-upload-view" style="display: none; text-align: center; padding: 40px;">
+                    <h2 style="margin-bottom: 10px;">UPLOAD PROOF OF PAYMENT</h2>
+                    <p style="color: #666; margin-bottom: 20px;">Please attach a screenshot or photo of your payment confirmation.</p>
+
+                    <div class="proof-upload-container">
+                        <div class="proof-upload-info">
+                            <i class="ti ti-info-circle" style="flex-shrink:0; margin-top:1px;"></i>
+                            <span>Upload a clear screenshot of your GCash/Maya receipt, bank transfer confirmation, or any proof of transaction.</span>
+                        </div>
+
+                        <div class="proof-upload-box" onclick="document.getElementById('proof-file-input').click()">
+                            <i class="ti ti-cloud-upload" id="upload-icon"></i>
+                            <p id="upload-hint-text"><strong>Click to upload</strong> or drag and drop</p>
+                            <p style="color:#aaa; font-size:0.78rem;">PNG, JPG, PDF (max 5MB)</p>
+                            <img id="proof-preview-img" class="proof-preview" alt="Proof of payment preview">
+                        </div>
+                        <input type="file" id="proof-file-input" accept="image/*,application/pdf" style="display:none;" onchange="handleProofUpload(this)">
+
+                        <div class="scanner-buttons">
+                            <button class="confirm-btn" id="submit-proof-btn" onclick="submitProofAndConfirm()">CONFIRM PAYMENT</button>
+                            <button class="back-btn" onclick="backToQRFromProof()">BACK</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="qr-payment-view" style="display: none; text-align: center; padding: 40px;">
+                    <h2 style="margin-bottom: 10px;">QR CODE PAYMENT</h2>
+                    <p style="color: #666; margin-bottom: 30px;">Fast. Secure. Automatic.</p>
+                    
+                    <div class="qr-scanner-container">
+                        <!-- Payment Info -->
+                        <div class="payment-info-box">
+                            <p><strong>Transaction ID:</strong> <span id="qr-txn-id">-</span></p>
+                            <p><strong>Event:</strong> <span id="qr-event-name">-</span></p>
+                            <p><strong>Amount:</strong> <span id="qr-amount" style="color: #28a745;">₱0.00</span></p>
+                        </div>
+
+                        <!-- Display QR Code for Scanning -->
+                        <div style="background: white; padding: 30px; border-radius: 12px; display: inline-block; margin: 30px auto;">
+                            <p style="margin: 0 0 15px 0; color: #666; font-size: 0.9rem;">Scan this QR Code:</p>
+                            <svg id="display-qr-code" viewBox="0 0 200 200" style="width: 280px; height: 280px; border: 2px solid #ddd; padding: 10px; background: white; border-radius: 8px;">
+                                <!-- Dummy QR Code -->
+                                <rect x="20" y="20" width="160" height="160" fill="white" stroke="black" stroke-width="2"/>
+                                
+                                <!-- Position markers (top-left, top-right, bottom-left) -->
+                                <rect x="25" y="25" width="35" height="35" fill="black"/>
+                                <rect x="32" y="32" width="21" height="21" fill="white"/>
+                                <rect x="37" y="37" width="11" height="11" fill="black"/>
+                                
+                                <rect x="140" y="25" width="35" height="35" fill="black"/>
+                                <rect x="147" y="32" width="21" height="21" fill="white"/>
+                                <rect x="152" y="37" width="11" height="11" fill="black"/>
+                                
+                                <rect x="25" y="140" width="35" height="35" fill="black"/>
+                                <rect x="32" y="147" width="21" height="21" fill="white"/>
+                                <rect x="37" y="152" width="11" height="11" fill="black"/>
+                                
+                                <!-- Random QR data pattern -->
+                                <rect x="70" y="30" width="8" height="8" fill="black"/>
+                                <rect x="85" y="30" width="8" height="8" fill="black"/>
+                                <rect x="100" y="30" width="8" height="8" fill="black"/>
+                                
+                                <rect x="70" y="50" width="8" height="8" fill="black"/>
+                                <rect x="80" y="50" width="8" height="8" fill="black"/>
+                                <rect x="90" y="50" width="8" height="8" fill="black"/>
+                                <rect x="110" y="50" width="8" height="8" fill="black"/>
+                                <rect x="125" y="50" width="8" height="8" fill="black"/>
+                                
+                                <rect x="65" y="70" width="8" height="8" fill="black"/>
+                                <rect x="80" y="70" width="8" height="8" fill="black"/>
+                                <rect x="105" y="70" width="8" height="8" fill="black"/>
+                                <rect x="120" y="70" width="8" height="8" fill="black"/>
+                                
+                                <rect x="75" y="90" width="8" height="8" fill="black"/>
+                                <rect x="95" y="90" width="8" height="8" fill="black"/>
+                                <rect x="115" y="90" width="8" height="8" fill="black"/>
+                                
+                                <rect x="70" y="110" width="8" height="8" fill="black"/>
+                                <rect x="85" y="110" width="8" height="8" fill="black"/>
+                                <rect x="100" y="110" width="8" height="8" fill="black"/>
+                                <rect x="125" y="110" width="8" height="8" fill="black"/>
+                                
+                                <rect x="80" y="130" width="8" height="8" fill="black"/>
+                                <rect x="110" y="130" width="8" height="8" fill="black"/>
+                            </svg>
+                        </div>
+
+                        <!-- Status Indicator -->
+                        <div class="status-indicator">
+                            <div class="status-dot" id="status-dot"></div>
+                            <span id="qr-status">Waiting for payment...</span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="scanner-buttons">
+                            <button class="confirm-btn" onclick="goToProofUpload()">PAYMENT SUCCESSFUL</button>
+                            <button class="back-btn" onclick="backToList()">BACK</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="receipt-view" style="display: none;">
+                    <div class="receipt-container">
+                        <div class="receipt-success-icon">✓</div>
+                        <h2 class="receipt-title">Payment Successful!</h2>
+                        <p class="receipt-subtitle">PAYMENT RECEIPT</p>
+                        
+                        <p class="receipt-message">Thank you for registering! Your payment has been received.</p>
+
+                        <div class="receipt-details">
+                            <div class="receipt-detail-row">
+                                <span class="receipt-detail-label">Reference No:</span>
+                                <span class="receipt-detail-value" id="receipt-ref">#TRX-00000</span>
+                            </div>
+                            <div class="receipt-detail-row">
+                                <span class="receipt-detail-label">Event:</span>
+                                <span class="receipt-detail-value" id="receipt-event">-</span>
+                            </div>
+                            <div class="receipt-detail-row">
+                                <span class="receipt-detail-label">Date:</span>
+                                <span class="receipt-detail-value" id="receipt-date">-</span>
+                            </div>
+                            <div class="receipt-detail-row">
+                                <span class="receipt-detail-label">Payment Method:</span>
+                                <span class="receipt-detail-value" id="receipt-payment-method">QR Code Payment</span>
+                            </div>
+                            <div class="receipt-detail-row" id="receipt-proof-row" style="flex-direction: column; gap: 10px;">
+                                <span class="receipt-detail-label">Proof of Payment:</span>
+                                <img id="receipt-proof-img" src="" alt="Proof of Payment" style="width:100%; max-height:180px; object-fit:contain; border-radius:8px; border:1px solid #e0e0e0; display:none;">
+                                <span id="receipt-proof-none" style="color:#aaa; font-size:0.85rem; font-style:italic;">No image uploaded</span>
+                            </div>
+                            <div class="receipt-amount">
+                                ₱<span id="receipt-amount">0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="receipt-footer">
+                            <p>Thank you for registering!<br>See you at the event!</p>
+                        </div>
+
+                        <div class="receipt-buttons">
+                            <button class="receipt-button receipt-button-primary" onclick="printReceipt()">Print Receipt</button>
+                            <button class="receipt-button receipt-button-primary" onclick="viewETickets()" style="background-color: #28a745;">View E-Tickets</button>
+                            <button class="receipt-button receipt-button-secondary" onclick="backToDashboard()">Back to Dashboard</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /.glass-panel -->
+        </main>
+    </div>
+
+    <script>
+    // Hamburger Menu Toggle
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const hamburger = document.querySelector('.hamburger');
+        if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('hidden');
+            sidebarOverlay.classList.toggle('active');
+            hamburger.classList.toggle('active');
+        }
+
+        sidebarToggle.addEventListener('click', toggleSidebar);
+        
+        // Close sidebar when overlay is clicked
+        sidebarOverlay.addEventListener('click', toggleSidebar);
+
+        // Close sidebar when a link is clicked
+        const sidebarLinks = document.querySelectorAll('.sidebar-link');
+        sidebarLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+
+        // Close sidebar on window resize if going to desktop
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('hidden');
+                sidebarOverlay.classList.remove('active');
+                hamburger.classList.remove('active');
+            }
+        });
+    });
+
+    let currentPaymentItem = null;
+    let currentPaymentIndex = null;
+    let paymentDetected = false;
+    let selectedPaymentMethod = null;
+    let proofDataURL = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- Identify User/Admin (Same logic as Dashboard) ---
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (currentUser) {
+            const roleSpan = document.getElementById('display-role');
+            const nameSpan = document.getElementById('display-name');
+
+            const isAdmin = currentUser.email === 'admin@funrun.com'; 
+            
+            if(roleSpan) roleSpan.textContent = isAdmin ? "ADMIN" : "USER";
+            if(nameSpan) nameSpan.textContent = `${currentUser.firstName} ${currentUser.surname}`;
+            
+            if (isAdmin && roleSpan) roleSpan.classList.add('admin-text');
+
+            fr_initNotifBell(currentUser.email);
+        }
+
+        loadPaymentList();
+    });
+
+    function loadPaymentList() {
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+        const activities = currentUser ? allActivities.filter(act => act.userEmail === currentUser.email) : [];
+        
+        const paymentTable = document.getElementById('payment-table-body');
+
+        if (activities.length === 0) {
+            paymentTable.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px;">No records found.</td></tr>`;
+        } else {
+            paymentTable.innerHTML = '';
+            activities.forEach((item, index) => {
+                const status = item.status ? item.status.toUpperCase() : 'PENDING';
+                const isPaid = (status === 'ACCEPTED' || status === 'FINISH');
+
+                // IF status == "Pending" hide payment button ENDIF
+                // IF status == "Rejected" hide payment button ENDIF
+                // IF status == "Approved" show payment button ENDIF
+                let actionCell;
+                if (status === 'PENDING') {
+                    actionCell = `<span class="payment-status-msg payment-status-wait"><i class="ti ti-clock"></i> Waiting for admin approval before payment.</span>`;
+                } else if (status === 'REJECTED') {
+                    actionCell = `<span class="payment-status-msg payment-status-rejected"><i class="ti ti-x"></i> Booking request rejected.</span>`;
+                } else if (status === 'APPROVED') {
+                    actionCell = `<button class="receipt-btn-small" onclick="startPayment(${index}, '${item.event}')">Pay Now</button>`;
+                } else if (isPaid) {
+                    actionCell = `<button class="receipt-btn-small" onclick="window.print()">Download</button>`;
+                } else {
+                    actionCell = `<button class="receipt-btn-small disabled">Locked</button>`;
+                }
+
+                const amount = parseFloat(item.amount) || 0;
+                const fundStatus = fr_getPaymentStatus(item);
+                const refundCell = fundStatus === 'Refunded'
+                    ? `<span class="refund-status-badge"><i class="ti ti-receipt-refund"></i> Refunded</span>
+                       <div><button class="receipt-btn-small" style="margin-top:6px;" onclick="viewRefundDetails(${index})">View</button></div>`
+                    : `<span style="color:#c0c8d0; font-size:0.75rem;">—</span>`;
+                const row = `
+                    <tr>
+                        <td>#TRX-00${index + 100}</td>
+                        <td>${item.event}</td>
+                        <td>&#8369;${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td><span class="status ${status.toLowerCase()}">${status}</span></td>
+                        <td>${refundCell}</td>
+                        <td>${actionCell}</td>
+                    </tr>`;
+                paymentTable.innerHTML += row;
+            });
+        }
+    }
+
+    // Shows amount, date, reference number, and reason for a processed refund.
+    function viewRefundDetails(index) {
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+        const activities = currentUser ? allActivities.filter(act => act.userEmail === currentUser.email) : [];
+        const item = activities[index];
+        if (!item || !item.refundDetails) { alert('No refund details found.'); return; }
+
+        const d = item.refundDetails;
+        const when = new Date(d.processedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+        document.getElementById('refund-details-body').innerHTML = `
+            <p><strong>Event:</strong> ${item.event}</p>
+            <p><strong>Refund Amount:</strong> &#8369;${fr_safeAmount(d.amount).toLocaleString()}</p>
+            <p><strong>Reference #:</strong> ${d.reference || '—'}</p>
+            <p><strong>Refund Date:</strong> ${when}</p>
+            <p><strong>Reason:</strong> ${d.reason ? d.reason : '<em>No reason provided</em>'}</p>
+        `;
+        document.getElementById('refund-details-modal').classList.add('active');
+    }
+
+    function closeRefundDetails() {
+        document.getElementById('refund-details-modal').classList.remove('active');
+    }
+
+    // STEP 1: Open payment method selection
+    function startPayment(index, eventName) {
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+        const activities = allActivities.filter(act => act.userEmail === currentUser.email);
+
+        const item = activities[index];
+        const status = item && item.status ? item.status.toUpperCase() : 'PENDING';
+
+        // Hard guard: payment can only start once admin has approved the booking.
+        if (status !== 'APPROVED') {
+            if (status === 'PENDING') {
+                alert('Waiting for admin approval before payment.');
+            } else if (status === 'REJECTED') {
+                alert('Booking request rejected.');
+            } else {
+                alert('This booking is not eligible for payment right now.');
+            }
+            loadPaymentList();
+            return;
+        }
+
+        currentPaymentItem = item;
+        currentPaymentIndex = allActivities.findIndex(act => act === currentPaymentItem);
+        paymentDetected = false;
+        selectedPaymentMethod = null;
+        proofDataURL = null;
+
+        // Reset method card selections
+        document.querySelectorAll('.payment-method-select-card').forEach(c => c.classList.remove('selected'));
+
+        document.getElementById('ms-txn-id').textContent = `TRX-00${index + 100}`;
+        document.getElementById('ms-event-name').textContent = eventName;
+        document.getElementById('ms-amount').textContent = '₱' + (parseFloat(item.amount) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+        document.getElementById('payment-list-view').style.display = 'none';
+        document.getElementById('method-select-view').style.display = 'block';
+    }
+
+    function selectMethod(method, card) {
+        selectedPaymentMethod = method;
+        document.querySelectorAll('.payment-method-select-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+    }
+
+    function proceedToQR() {
+        if (!selectedPaymentMethod) {
+            alert('Please select a payment method.');
+            return;
+        }
+
+        const msIndex = document.getElementById('ms-txn-id').textContent.replace('TRX-00', '');
+        const eventName = document.getElementById('ms-event-name').textContent;
+
+        document.getElementById('method-select-view').style.display = 'none';
+        document.getElementById('qr-payment-view').style.display = 'block';
+
+        document.getElementById('qr-txn-id').textContent = document.getElementById('ms-txn-id').textContent;
+        document.getElementById('qr-event-name').textContent = eventName;
+        document.getElementById('qr-amount').textContent = document.getElementById('ms-amount').textContent;
+        document.getElementById('qr-status').textContent = 'Waiting for payment...';
+        document.getElementById('status-dot').className = 'status-dot';
+
+        // Simulate payment detection after 3 seconds
+        setTimeout(() => {
+            if (!paymentDetected) {
+                paymentDetected = true;
+                document.getElementById('qr-status').textContent = '✓ PAID - Payment successfully received.';
+                document.getElementById('status-dot').className = 'status-dot success';
+            }
+        }, 3000);
+    }
+
+    function backToListFromMethod() {
+        document.getElementById('method-select-view').style.display = 'none';
+        document.getElementById('payment-list-view').style.display = 'block';
+        loadPaymentList();
+    }
+
+    // STEP 3: After QR success → show proof upload
+    function goToProofUpload() {
+        if (!paymentDetected) {
+            alert('Payment not yet detected. Please wait for the QR code to be scanned.');
+            return;
+        }
+
+        // Reset proof upload state
+        proofDataURL = null;
+        document.getElementById('proof-file-input').value = '';
+        document.getElementById('proof-preview-img').style.display = 'none';
+        document.getElementById('proof-preview-img').src = '';
+        document.getElementById('upload-icon').style.display = 'block';
+        document.getElementById('upload-hint-text').style.display = 'block';
+
+        document.getElementById('qr-payment-view').style.display = 'none';
+        document.getElementById('proof-upload-view').style.display = 'block';
+    }
+
+    function backToQRFromProof() {
+        document.getElementById('proof-upload-view').style.display = 'none';
+        document.getElementById('qr-payment-view').style.display = 'block';
+    }
+
+    function handleProofUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File is too large. Please upload a file under 5MB.');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            proofDataURL = e.target.result;
+
+            if (file.type.startsWith('image/')) {
+                const img = document.getElementById('proof-preview-img');
+                img.src = proofDataURL;
+                img.style.display = 'block';
+                document.getElementById('upload-icon').style.display = 'none';
+                document.getElementById('upload-hint-text').innerHTML = '<strong>' + file.name + '</strong>';
+            } else {
+                document.getElementById('upload-icon').className = 'ti ti-file-check';
+                document.getElementById('upload-hint-text').innerHTML = '<strong>' + file.name + '</strong> uploaded';
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // STEP 4: Confirm payment → show receipt
+    function submitProofAndConfirm() {
+        if (!proofDataURL) {
+            alert('Please upload your proof of payment before confirming.');
+            return;
+        }
+
+        // Update status to ACCEPTED and save proof
+        let allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+        allActivities[currentPaymentIndex].status = 'ACCEPTED';
+        allActivities[currentPaymentIndex].paymentMethod = selectedPaymentMethod;
+        allActivities[currentPaymentIndex].proofOfPayment = proofDataURL;
+        localStorage.setItem('userActivities', JSON.stringify(allActivities));
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const activities = allActivities.filter(act => act.userEmail === currentUser.email);
+        const activityIndex = activities.findIndex(act => act.refNumber === currentPaymentItem.refNumber);
+
+        document.getElementById('proof-upload-view').style.display = 'none';
+        document.getElementById('receipt-view').style.display = 'block';
+
+        // Populate receipt details
+        document.getElementById('receipt-ref').textContent = `#TRX-00${activityIndex + 100}`;
+        document.getElementById('receipt-event').textContent = currentPaymentItem.event;
+        document.getElementById('receipt-date').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('receipt-payment-method').textContent = selectedPaymentMethod;
+        document.getElementById('receipt-amount').textContent = (parseFloat(currentPaymentItem.amount) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+        // Show proof of payment in receipt
+        const proofImg = document.getElementById('receipt-proof-img');
+        const proofNone = document.getElementById('receipt-proof-none');
+        if (proofDataURL && proofDataURL.startsWith('data:image/')) {
+            proofImg.src = proofDataURL;
+            proofImg.style.display = 'block';
+            proofNone.style.display = 'none';
+        } else {
+            proofImg.style.display = 'none';
+            proofNone.style.display = 'block';
+            proofNone.textContent = 'PDF document uploaded';
+        }
+    }
+
+    function backToList() {
+        document.getElementById('qr-payment-view').style.display = 'none';
+        document.getElementById('payment-list-view').style.display = 'block';
+        paymentDetected = false;
+        loadPaymentList();
+    }
+
+    function printReceipt() {
+        window.print();
+    }
+
+    function backToDashboard() {
+        document.getElementById('receipt-view').style.display = 'none';
+        document.getElementById('payment-list-view').style.display = 'block';
+        paymentDetected = false;
+        loadPaymentList();
+    }
+
+    function viewETickets() {
+        window.location.href = 'Eticket.html';
+    }
+    </script>
+</body>
+</html>

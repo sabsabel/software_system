@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun Login</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="events-data.js"></script>
+</head>
+<body>
+
+    <div class="login-container">
+        <span class="login-logo-text">FunRun</span>
+
+        <main class="login-card">
+            <h1>JOIN OUR FUNRUN!</h1>
+             <h4>Run for Fitness and Fun</h4>
+         
+
+            <form>
+                <div class="input-group">
+                    <input type="email" id="login-email" placeholder="Enter your email:">
+                </div>
+                <div class="input-group password-field-wrap">
+                    <input type="password" id="login-pass" placeholder="Enter your password:">
+                    <button type="button" class="password-toggle-btn" onclick="fr_togglePasswordVisibility('login-pass', this)" aria-label="Show password" aria-pressed="false">
+                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-3.22 4.35M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                    </button>
+                </div>
+                <button type="button" class="login-btn">Log in</button>
+            </form>
+<div class="login-footer">
+    <p>Don't have an account? <a href="registration.html">Register Here</a></p>
+    <p>For admin: <a href="#" onclick="adminAccess()">Click here</a></p>
+</div>
+
+<script>
+    // 1. Regular Login Logic
+    document.querySelector('.login-btn').addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        // Target specifically by ID to avoid undefined values
+        const emailInput = document.getElementById('login-email').value;
+        const passInput = document.getElementById('login-pass').value;
+        
+        const users = JSON.parse(localStorage.getItem('registeredUsers')) || [];
+        const userMatch = users.find(u => u.email === emailInput && u.password === passInput);
+        
+        // Check for Admin credentials
+        if (emailInput === 'admin@funrun.com' && passInput === 'admin123') {
+            localStorage.setItem('currentUser', JSON.stringify({
+                firstName: "System", 
+                surname: "Admin", 
+                email: "admin@funrun.com",
+                role: "ADMIN"
+            }));
+            // Store username for display
+            localStorage.setItem('username', 'System Admin');
+            window.location.href = 'admin-dashboard.html';
+        } 
+        else if (userMatch) {
+            // Store the full user object
+            localStorage.setItem('currentUser', JSON.stringify(userMatch));
+            // Store username for display across all pages
+            const displayName = (userMatch.firstName + ' ' + userMatch.surname).trim();
+            localStorage.setItem('username', displayName);
+            window.location.href = 'dashboard.html';
+        } else {
+            alert("Invalid credentials. Please try again.");
+        }
+    });
+
+    // 2. The "Click Here" Admin Function
+    function adminAccess() {
+        const code = prompt("Please enter the Admin Access Code:");
+        
+        if (code === "admin123") {
+            alert("Access Granted. Redirecting to Admin Dashboard...");
+            window.location.href = 'admin-dashboard.html';
+        } else {
+            alert("Access Denied.");
+        }
+    }
+</script>
+
+        </main>
+    </div>
+
+</body>
+</html>

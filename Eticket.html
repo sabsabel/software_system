@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun - E-Tickets</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        .eticket-container {
+            display: grid;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .eticket-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 2px solid #8ba1b1;
+            transition: transform 0.3s;
+        }
+
+        .eticket-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .eticket-header {
+            background: linear-gradient(135deg, #5a7991 0%, #8ba1b1 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .eticket-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .eticket-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-accepted {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-finished {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .eticket-content {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .ticket-qr {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .qr-placeholder {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border: 2px solid #8ba1b1;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .ticket-details {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .eticket-footer {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .download-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .print-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .print-btn:hover {
+            background: #0056b3;
+        }
+
+        .no-tickets {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .no-tickets i {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 768px) {
+            .eticket-content {
+                grid-template-columns: 1fr;
+            }
+
+            .eticket-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .eticket-footer {
+                flex-direction: column;
+            }
+
+            .download-btn, .print-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <button class="sidebar-toggle" id="sidebar-toggle">
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </button>
+        <img src="logo.png" alt="FunRun Logo" height="40" onerror="this.style.display='none'; this.insertAdjacentHTML('afterend', '<span class=&quot;nav-logo-text&quot;>FunRun</span>')">
+        <div class="user-badge"><span id="display-role">USER</span>: <span id="display-name">Guest</span></div>
+        <div class="notif-bell-wrap">
+            <button class="notif-bell-btn" id="notif-bell-btn" type="button" title="Notifications" aria-label="Notifications">
+                <i class="ti ti-bell"></i>
+                <span class="notif-badge" id="notif-badge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header">Notifications</div>
+                <div class="notif-list" id="notif-list"></div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>FunRun</h2>
+            </div>
+            
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">MENU</p>
+                <a href="dashboard.html" class="sidebar-link">
+                    <i class="ti ti-layout-dashboard"></i>
+                    <span>Home</span>
+                </a>
+                <a href="profile.html" class="sidebar-link">
+                    <i class="ti ti-user-circle"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="payment.html" class="sidebar-link">
+                    <i class="ti ti-wallet"></i>
+                    <span>Payments</span>
+                </a>
+                <a href="certificates.html" class="sidebar-link">
+                    <i class="ti ti-certificate"></i>
+                    <span>Certificates</span>
+                </a>
+                <a href="Eticket.html" class="sidebar-link active">
+                    <i class="ti ti-ticket"></i>
+                    <span>E-Tickets</span>
+                </a>
+            </div>
+
+            <a href="index.html" class="sidebar-link sidebar-logout">
+                <i class="ti ti-logout"></i>
+                <span>Log Out</span>
+            </a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">MY E-TICKETS</h1>
+                <p style="color: #666; margin-bottom: 25px;">Download your digital tickets for registered events</p>
+
+                <div class="eticket-container" id="eticket-list">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Hamburger Menu Toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger = document.querySelector('.hamburger');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            
+            // Close sidebar when overlay is clicked
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            // Close sidebar when a link is clicked
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth <= 768) {
+                        toggleSidebar();
+                    }
+                });
+            });
+
+            // Close sidebar on window resize if going to desktop
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Nav badge
+            document.getElementById('display-name').textContent = `${currentUser.firstName} ${currentUser.surname}`;
+            document.getElementById('display-role').textContent = currentUser.email === 'admin@funrun.com' ? 'ADMIN' : 'USER';
+            fr_initNotifBell(currentUser.email);
+            const activities = JSON.parse(localStorage.getItem('userActivities')) || [];
+
+            const userTickets = activities.filter(a => 
+                a.userEmail === currentUser.email && 
+                (a.status === 'PENDING' || a.status === 'APPROVED' || a.status === 'ACCEPTED' || a.status === 'FINISHED')
+            );
+
+            const ticketContainer = document.getElementById('eticket-list');
+
+            if (userTickets.length === 0) {
+                ticketContainer.innerHTML = `
+                    <div class="no-tickets">
+                        <i class="ti ti-ticket-off"></i>
+                        <p>No e-tickets found</p>
+                        <p style="font-size: 0.9rem;">Complete payment for an event to receive your e-ticket</p>
+                    </div>
+                `;
+                return;
+            }
+
+            userTickets.forEach((ticket, index) => {
+                const ticketId = `TICKET-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+                const qrDataString = `EVENT:${ticket.event}|USER:${ticket.userEmail}|ID:${ticketId}|DATE:${ticket.date}`;
+                const qrEncoded = encodeURIComponent(qrDataString);
+
+                const statusClass = ticket.status === 'PENDING'  ? 'status-pending' :
+                                    ticket.status === 'APPROVED' ? 'status-pending' :
+                                    ticket.status === 'ACCEPTED' ? 'status-accepted' : 'status-finished';
+
+                // FIX: Use a reliable img-based QR code (api.qrserver.com) so QR always renders
+                const qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${qrEncoded}`;
+
+                // Pending note shown only when payment is not yet confirmed
+                const pendingNote = ticket.status === 'PENDING'
+                    ? `<p style="font-size:0.75rem;color:#856404;background:#fff3cd;padding:4px 8px;border-radius:4px;margin-top:4px;text-align:center;">Waiting for admin approval</p>`
+                    : ticket.status === 'APPROVED'
+                    ? `<p style="font-size:0.75rem;color:#0c5460;background:#d1ecf1;padding:4px 8px;border-radius:4px;margin-top:4px;text-align:center;">Approved — complete payment to confirm your slot</p>`
+                    : '';
+
+                ticketContainer.innerHTML += `
+                    <div class="eticket-card" id="ticket-${index}">
+                        <div class="eticket-header">
+                            <div>
+                                <p class="eticket-title">${ticket.event}</p>
+                                <p style="margin: 5px 0 0; font-size: 0.9rem; opacity: 0.9;">Ticket ID: ${ticketId}</p>
+                            </div>
+                            <span class="eticket-status ${statusClass}">${ticket.status}</span>
+                        </div>
+
+                        <div class="eticket-content">
+                            <div class="ticket-qr">
+                                <div class="qr-placeholder">
+                                    <img src="${qrImgSrc}" width="100" height="100" alt="QR Code" style="display:block;border-radius:4px;">
+                                </div>
+                                ${pendingNote}
+                                <p style="font-size: 0.8rem; color: #666; text-align: center;">Scan to verify</p>
+                            </div>
+
+                            <div class="ticket-details">
+                                <div class="detail-row">
+                                    <span class="detail-label">PARTICIPANT</span>
+                                    <span class="detail-value">${currentUser.firstName} ${currentUser.surname}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">EMAIL</span>
+                                    <span class="detail-value" style="word-break: break-all; font-size: 0.85rem;">${ticket.userEmail}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">EVENT DATE</span>
+                                    <span class="detail-value">${ticket.date}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">SHIRT SIZE</span>
+                                    <span class="detail-value">${ticket.category || 'Not Specified'}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">AMOUNT PAID</span>
+                                    <span class="detail-value" style="color: #28a745; font-weight: bold;">&#8369;${ticket.amount}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="eticket-footer">
+                            <button class="print-btn" onclick="printTicket('ticket-${index}')">
+                                <i class="ti ti-printer"></i> PRINT
+                            </button>
+                            <button class="download-btn" onclick="downloadTicket('${ticketId}', '${ticket.event}')">
+                                <i class="ti ti-download"></i> DOWNLOAD
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+
+        function printTicket(ticketId) {
+            const ticketElement = document.getElementById(ticketId);
+            const printWindow = window.open('', '_blank');
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>FunRun E-Ticket</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        .ticket { 
+                            border: 2px solid #8ba1b1; 
+                            padding: 20px; 
+                            border-radius: 8px;
+                            max-width: 600px;
+                            margin: 0 auto;
+                        }
+                        .header { 
+                            background: linear-gradient(135deg, #5a7991 0%, #8ba1b1 100%);
+                            color: white;
+                            padding: 15px;
+                            border-radius: 6px;
+                            margin-bottom: 15px;
+                        }
+                        .content { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                        .detail { margin: 8px 0; }
+                        .label { font-weight: bold; color: #555; }
+                        .value { color: #333; }
+                    </style>
+                </head>
+                <body>
+                    <div class="ticket">
+                        ${ticketElement.innerHTML}
+                    </div>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
+        }
+
+        function downloadTicket(ticketId, eventName) {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            const timestamp = new Date().toLocaleDateString('en-US');
+            
+            const ticketData = `
+FUNRUN E-TICKET
+=====================================
+Ticket ID: ${ticketId}
+Participant: ${currentUser.firstName} ${currentUser.surname}
+Email: ${currentUser.email}
+Event: ${eventName}
+Downloaded: ${timestamp}
+
+Please save this ticket. You will need it for event entry.
+Scan the QR code at the event venue.
+=====================================
+            `;
+
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(ticketData));
+            element.setAttribute('download', `${eventName}-ticket-${ticketId}.txt`);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+
+            alert('E-Ticket downloaded successfully!');
+        }
+    </script>
+</body>
+</html>

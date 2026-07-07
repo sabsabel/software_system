@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        /* ── Stats row ── */
+        .dash-stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .dash-stat-pill {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 8px rgba(107,138,158,0.1);
+            border: 1px solid #edf2f7;
+        }
+
+        .dash-stat-num {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #8ba1b1;
+            line-height: 1;
+        }
+
+        .dash-stat-lbl {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #a0aec0;
+            font-weight: 600;
+        }
+
+        /* ── Dashboard grid ── */
+        .dashboard-grid {
+            display: grid !important;
+            grid-template-columns: 2fr 1.1fr !important;
+            gap: 24px !important;
+            align-items: start;
+        }
+
+        /* ── Events: 2-column card grid ── */
+        #upcoming-events-list {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .ev-card {
+            border-radius: 14px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 3px 12px rgba(107,138,158,0.13);
+            border: 1px solid #edf2f7;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ev-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 28px rgba(107,138,158,0.2);
+        }
+
+        .ev-card.ev-confirmed { border-color: #c3e6cb; }
+
+        .ev-image-wrap { position: relative; height: 120px; overflow: hidden; }
+
+        .ev-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .ev-image-wrap::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.4) 100%);
+        }
+
+        .ev-date-badge {
+            position: absolute;
+            bottom: 9px; right: 10px; z-index: 2;
+            text-align: center;
+            background: rgba(255,255,255,0.96);
+            border-radius: 8px;
+            padding: 5px 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            min-width: 40px;
+        }
+
+        .ev-day  { display: block; font-size: 1rem;  font-weight: 800; color: #d9534f; line-height: 1; }
+        .ev-month { display: block; font-size: 0.55rem; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .ev-body {
+            padding: 12px 14px 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ev-title    { font-size: 0.88rem; font-weight: 700; color: #2d3748; margin: 0 0 2px; }
+        .ev-subtitle { font-size: 0.68rem; color: #8ba1b1; font-weight: 600; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .ev-meta { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; flex: 1; }
+
+        .ev-meta-item {
+            font-size: 0.73rem;
+            color: #4a5568;
+            display: flex;
+            align-items: flex-start;
+            gap: 5px;
+            line-height: 1.3;
+        }
+
+        .ev-footer { display: flex; align-items: center; justify-content: flex-end; margin-top: auto; }
+
+        .join-now-btn {
+            background: linear-gradient(135deg, #28a745, #20c049);
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            transition: all 0.2s;
+        }
+
+        .join-now-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(40,167,69,0.28);
+        }
+
+        .ev-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; }
+        .ev-badge.confirmed { background: #d4edda; color: #155724; }
+        .ev-badge.pending   { background: #fff3cd; color: #856404; }
+        .ev-badge.finished  { background: #cce5ff; color: #004085; }
+
+        @media (max-width: 900px) {
+            .dashboard-grid { grid-template-columns: 1fr !important; }
+            .dash-stats-row { grid-template-columns: repeat(2, 1fr); }
+            #upcoming-events-list { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span id="display-role">USER</span>: <span id="display-name">Guest</span></div>
+        <div class="notif-bell-wrap">
+            <button class="notif-bell-btn" id="notif-bell-btn" type="button" title="Notifications" aria-label="Notifications">
+                <i class="ti ti-bell"></i>
+                <span class="notif-badge" id="notif-badge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header">Notifications</div>
+                <div class="notif-list" id="notif-list"></div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun</h2></div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">MENU</p>
+                <a href="dashboard.html" class="sidebar-link active"><i class="ti ti-layout-dashboard"></i><span>Home</span></a>
+                <a href="profile.html" class="sidebar-link"><i class="ti ti-user-circle"></i><span>Profile</span></a>
+                <a href="payment.html" class="sidebar-link"><i class="ti ti-wallet"></i><span>Payments</span></a>
+                <a href="certificates.html" class="sidebar-link"><i class="ti ti-certificate"></i><span>Certificates</span></a>
+                <a href="Eticket.html" class="sidebar-link"><i class="ti ti-ticket"></i><span>E-Tickets</span></a>
+            </div>
+            <a href="index.html" class="sidebar-link sidebar-logout"><i class="ti ti-logout"></i><span>Log Out</span></a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="page-title">DASHBOARD</h1>
+
+                <div id="refund-alert-banner-slot"></div>
+
+                <div class="dash-stats-row">
+                    <div class="dash-stat-pill">
+                        <span class="dash-stat-num total-entries">0</span>
+                        <span class="dash-stat-lbl">Total Entries</span>
+                    </div>
+                    <div class="dash-stat-pill">
+                        <span class="dash-stat-num" id="stat-completed">0</span>
+                        <span class="dash-stat-lbl">Completed</span>
+                    </div>
+                    <div class="dash-stat-pill">
+                        <span class="dash-stat-num" id="stat-upcoming">0</span>
+                        <span class="dash-stat-lbl">Upcoming</span>
+                    </div>
+                    <div class="dash-stat-pill">
+                        <span class="dash-stat-num" id="stat-pending">0</span>
+                        <span class="dash-stat-lbl">Pending</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="dashboard-left">
+                        <div class="info-card">
+                            <h3 class="section-subtitle">UPCOMING EVENTS</h3>
+                            <div id="upcoming-events-list"></div>
+                            <button class="view-all-btn">VIEW ALL EVENTS</button>
+                        </div>
+
+                        <div class="info-card past-events-section">
+                            <h3 class="section-subtitle"><i class="ti ti-history"></i> PAST EVENTS</h3>
+                            <div class="past-events-grid" id="past-events-list"></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-right">
+                        <div class="info-card">
+                            <h3 class="section-subtitle">MY ACTIVITY</h3>
+                            <div class="table-container">
+                                <table class="activity-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Event</th>
+                                            <th>Shirt</th>
+                                            <th>Method</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="activity-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle  = document.getElementById('sidebar-toggle');
+            const sidebar        = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger      = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth <= 768) toggleSidebar(); });
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const tableBody    = document.getElementById('activity-body');
+            const upcomingList = document.getElementById('upcoming-events-list');
+            const viewAllBtn   = document.querySelector('.view-all-btn');
+
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser) { window.location.href = 'index.html';; return; }
+
+            const isAdmin = currentUser.email === 'admin@funrun.com';
+            document.getElementById('display-role').textContent = isAdmin ? "ADMIN" : "USER";
+            document.getElementById('display-name').textContent = `${currentUser.firstName} ${currentUser.surname}`;
+            if (isAdmin) document.getElementById('display-role').classList.add('admin-text');
+
+            const allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const activities    = allActivities.filter(act => act.userEmail === currentUser.email);
+
+            // Notification bell + dashboard refund alert banner
+            fr_initNotifBell(currentUser.email);
+            const unreadRefunds = fr_getUnreadRefundNotifications(currentUser.email);
+            const bannerSlot = document.getElementById('refund-alert-banner-slot');
+            if (unreadRefunds.length > 0) {
+                const latest = unreadRefunds[0];
+                bannerSlot.innerHTML = `
+                    <div class="refund-alert-banner">
+                        <i class="ti ti-receipt-refund"></i>
+                        <span>
+                            ${unreadRefunds.length === 1
+                                ? `A refund of ₱${fr_safeAmount(latest.amount).toLocaleString()} for "${latest.event}" has been processed.`
+                                : `You have ${unreadRefunds.length} new refund updates.`}
+                        </span>
+                        <a href="payment.html">View Details &rarr;</a>
+                    </div>`;
+            }
+
+            // Stats
+            const totalEntries  = activities.length;
+            const completedCount = activities.filter(a => a.status.toUpperCase() === 'FINISH').length;
+            const upcomingCount  = activities.filter(a => a.status.toUpperCase() === 'ACCEPTED').length;
+            const pendingCount   = activities.filter(a => a.status.toUpperCase() === 'PENDING').length;
+
+            document.querySelector('.total-entries').textContent = totalEntries;
+            document.getElementById('stat-completed').textContent = completedCount;
+            document.getElementById('stat-upcoming').textContent  = upcomingCount;
+            document.getElementById('stat-pending').textContent   = pendingCount;
+
+            // Activity table
+            if (activities.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:#999;">No events registered yet.</td></tr>`;
+            } else {
+                const methodShortMap = {
+                    'GCash': 'GCash',
+                    'Maya': 'Maya',
+                    'Bank Transfer': 'Bank',
+                    'Cash on-site': 'Cash'
+                };
+
+                tableBody.innerHTML = '';
+                activities.forEach((item) => {
+                    const status    = item.status ? item.status.toUpperCase() : 'PENDING';
+                    const isPending = status === 'PENDING';
+                    const methodShort = methodShortMap[item.paymentMethod] || (item.paymentMethod || '—');
+                    const refundBadge = fr_getPaymentStatus(item) === 'Refunded'
+                        ? `<div class="refund-status-badge"><i class="ti ti-receipt-refund"></i> Refunded</div>`
+                        : '';
+
+                    const row = `
+                        <tr>
+                            <td>${item.event}</td>
+                            <td>${item.category || '—'}</td>
+                            <td><span style="font-size:0.72rem; font-weight:600; color:#5a7991;">${methodShort}</span></td>
+                            <td>${item.date}</td>
+                            <td><span class="status ${status.toLowerCase()}">${status}</span>${refundBadge}</td>
+                            <td>
+                                ${isPending
+                                    ? `<button class="cancel-btn" onclick="cancelRegistration('${item.event}')">Cancel</button>`
+                                    : `<button class="cancel-btn disabled-btn" onclick="showLockedWarning('${status}')">Locked</button>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+            }
+
+            // Upcoming Events — sourced from the shared events-data.js module.
+            // This automatically merges permanent default/sample events with
+            // active custom events, and moves any expired custom event into
+            // Past Events (checked every time this page loads).
+            const allEvents = getActiveEvents();
+            let availableEvents = [];
+
+            allEvents.forEach(adminEvent => {
+                const eventDate = new Date(adminEvent.date);
+                const day   = String(eventDate.getDate()).padStart(2, '0');
+                const month = eventDate.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+
+                availableEvents.push({
+                    title:    adminEvent.name,
+                    desc:     adminEvent.description || "FunRun Event",
+                    day, month,
+                    venue:    adminEvent.venue || adminEvent.location || "TBD",
+                    rawFee:   adminEvent.fee || 0,
+                    fee:      '₱' + (adminEvent.fee || 0),
+                    slots:    (adminEvent.slots || 'N/A') + ' slots',
+                    image:    adminEvent.image || "https://images.unsplash.com/photo-1549060279-7e168fcee0c2?w=400&q=80",
+                    status:   adminEvent.status
+                });
+            });
+
+            let allDisplayEvents = [...availableEvents];
+
+            // ── Past Events ──
+            function renderPastEvents() {
+                const pastList = document.getElementById('past-events-list');
+                const past = getPastEvents();
+
+                if (past.length === 0) {
+                    pastList.innerHTML = '<p class="empty-state-note">No past events yet.</p>';
+                    return;
+                }
+
+                pastList.innerHTML = '';
+                past.slice().reverse().forEach(ev => {
+                    const formattedDate = formatEventDate(ev.date);
+                    const participants  = getParticipantCount(ev.name);
+                    const imgHtml = ev.image
+                        ? `<img src="${ev.image}" alt="${ev.name}">`
+                        : `<div class="past-event-img-placeholder"></div>`;
+                    pastList.innerHTML += `
+                        <div class="past-event-card">
+                            ${imgHtml}
+                            <div class="past-event-body">
+                                <h4>${ev.name}</h4>
+                                <div class="past-event-meta">
+                                    <span><i class="ti ti-calendar"></i> ${formattedDate}</span>
+                                    <span><i class="ti ti-users"></i> ${participants} participants</span>
+                                </div>
+                                <span class="event-status-badge ev-status-expired">Expired</span>
+                            </div>
+                        </div>`;
+                });
+            }
+            renderPastEvents();
+
+            function renderEvents(limit = 2) {
+                upcomingList.innerHTML = '';
+                const items = limit === -1 ? allDisplayEvents : allDisplayEvents.slice(0, limit);
+
+                items.forEach(event => {
+                    const alreadyJoined = activities.find(act => act.event === event.title);
+
+                    let actionHTML = '';
+                    let cardClass  = '';
+
+                    if (alreadyJoined) {
+                        const cs = alreadyJoined.status.toUpperCase();
+                        if (cs === 'FINISH') {
+                            actionHTML = `<span class="ev-badge finished"><i class="ti ti-flag"></i> ACCOMPLISHED</span>`;
+                        } else if (cs === 'ACCEPTED') {
+                            actionHTML = `<span class="ev-badge confirmed"><i class="ti ti-check"></i> CONFIRMED</span>`;
+                            cardClass  = 'ev-confirmed';
+                        } else if (cs === 'APPROVED') {
+                            actionHTML = `<span class="ev-badge confirmed"><i class="ti ti-wallet"></i> APPROVED — PAY NOW</span>`;
+                            cardClass  = 'ev-confirmed';
+                        } else if (cs === 'REJECTED') {
+                            actionHTML = `<span class="ev-badge pending"><i class="ti ti-x"></i> REJECTED</span>`;
+                        } else {
+                            actionHTML = `<span class="ev-badge pending"><i class="ti ti-clock"></i> ${cs}</span>`;
+                        }
+                    } else {
+                        actionHTML = `<button class="join-now-btn" onclick="joinEvent('${event.title}', ${event.rawFee}, '${(event.venue || '').replace(/'/g, "\\'")}')">JOIN NOW &rarr;</button>`;
+                    }
+
+                    upcomingList.innerHTML += `
+                        <div class="ev-card ${cardClass}">
+                            <div class="ev-image-wrap">
+                                <img src="${event.image}" alt="${event.title}" class="ev-image"
+                                    onerror="this.style.background='#8ba1b1'; this.style.display='none'">
+                                <div class="ev-date-badge">
+                                    <span class="ev-day">${event.day}</span>
+                                    <span class="ev-month">${event.month}</span>
+                                </div>
+                            </div>
+                            <div class="ev-body">
+                                <p class="ev-title">${event.title}</p>
+                                <p class="ev-subtitle">${event.desc}</p>
+                                <div class="ev-meta">
+                                    <span class="ev-meta-item"><i class="ti ti-map-pin"></i> ${event.venue}</span>
+                                    <span class="ev-meta-item"><i class="ti ti-coin"></i> ${event.fee} &bull; ${event.slots} available</span>
+                                    ${event.status ? `<span class="ev-meta-item"><span class="event-status-badge ${statusBadgeClass(event.status)}">${event.status}</span></span>` : ''}
+                                </div>
+                                <div class="ev-footer">${actionHTML}</div>
+                            </div>
+                        </div>`;
+                });
+            }
+
+            renderEvents(2);
+
+            let isExpanded = false;
+            viewAllBtn.addEventListener('click', function() {
+                isExpanded = !isExpanded;
+                renderEvents(isExpanded ? -1 : 2);
+                this.textContent = isExpanded ? "SHOW LESS" : "VIEW ALL EVENTS";
+            });
+        });
+
+        function cancelRegistration(eventTitle) {
+            if (confirm("Are you sure you want to cancel this pending registration?")) {
+                let allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+                const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+                const indexToRemove = allActivities.findIndex(act =>
+                    act.userEmail === currentUser.email &&
+                    act.event     === eventTitle &&
+                    act.status.toUpperCase() === 'PENDING'
+                );
+
+                if (indexToRemove !== -1) {
+                    allActivities.splice(indexToRemove, 1);
+                    localStorage.setItem('userActivities', JSON.stringify(allActivities));
+                    window.location.reload();
+                } else {
+                    alert("Could not find the registration to cancel.");
+                }
+            }
+        }
+
+        function showLockedWarning(status) {
+            if (status === 'ACCEPTED') alert("This registration cannot be cancelled because it has already been ACCEPTED by the admin.");
+            else if (status === 'FINISH') alert("This event is already DONE. Records for finished events cannot be removed.");
+            else alert("This registration status is " + status + " and cannot be changed.");
+        }
+
+        function joinEvent(title, fee, venue) {
+            localStorage.setItem('pendingRegistration', JSON.stringify({ title: title, fee: fee || 0, venue: venue || '' }));
+            window.location.href = 'event-registration.html';
+        }
+    </script>
+</body>
+</html>

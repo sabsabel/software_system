@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun Admin - Participants</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <style>
+        .admin-btn {
+            padding: 5px 11px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.7rem;
+            transition: 0.2s;
+            margin-right: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .approve-btn { background-color: #28a745; color: white; }
+        .reject-btn  { background-color: #d9534f; color: white; }
+        .finish-btn  { background-color: #007bff; color: white; }
+        .delete-participant-btn { background-color: #343a40; color: white; }
+        .admin-btn:hover { opacity: 0.82; transform: translateY(-1px); }
+
+        .status-pill {
+            padding: 3px 9px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+        .pill-pending  { background: #fff3cd; color: #856404; }
+        .pill-approved { background: #d1ecf1; color: #0c5460; }
+        .pill-accepted { background: #d4edda; color: #155724; }
+        .pill-finish   { background: #cce5ff; color: #004085; }
+        .pill-rejected { background: #f8d7da; color: #721c24; }
+        .pill-issued    { background: #d1ecf1; color: #0c5460; }
+        .pill-downloaded{ background: #d4edda; color: #155724; }
+        .pill-expired   { background: #f8d7da; color: #721c24; }
+
+        .search-bar {
+            width: 100%;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            border: 1.5px solid #dde3e9;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: #f7fafc;
+            outline: none;
+            transition: 0.2s;
+        }
+        .search-bar:focus { border-color: #8ba1b1; background: white; }
+
+        .method-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: #eaf0f5;
+            color: #5a7991;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 0.68rem;
+            font-weight: 700;
+        }
+
+        .proof-btn {
+            padding: 4px 9px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.68rem;
+            font-weight: 700;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: #007bff;
+            color: white;
+        }
+
+        .proof-btn:hover { background: #0056b3; }
+        .proof-btn.no-proof { background: #e9ecef; color: #aaa; cursor: default; }
+
+        /* Proof Modal */
+        .proof-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .proof-modal-overlay.active { display: flex; }
+
+        .proof-modal {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 520px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .proof-modal-header {
+            background: linear-gradient(135deg, #5a7991, #8ba1b1);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .proof-modal-header h3 { margin: 0; font-size: 0.95rem; }
+
+        .close-proof-modal {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            cursor: pointer;
+            width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 4px;
+        }
+
+        .close-proof-modal:hover { background: rgba(255,255,255,0.2); }
+
+        .proof-modal-body {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .proof-modal-body img {
+            max-width: 100%;
+            max-height: 380px;
+            border-radius: 8px;
+            border: 1px solid #e8edf2;
+            object-fit: contain;
+        }
+
+        .proof-modal-meta {
+            margin-top: 14px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            text-align: left;
+            color: #555;
+        }
+
+        .proof-modal-meta p { margin-bottom: 4px; }
+
+        /* Undo Toast */
+        .undo-toast {
+            display: none;
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2d3748;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            align-items: center;
+            gap: 14px;
+            z-index: 9999;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+            min-width: 260px;
+            justify-content: space-between;
+        }
+        .undo-toast.show { display: flex; }
+        .undo-toast-left { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; }
+        .undo-toast-left i { color: #fc8181; }
+        .undo-toast-btn { background: #4299e1; color: white; border: none; padding: 5px 13px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 0.78rem; white-space: nowrap; transition: 0.2s; }
+        .undo-toast-btn:hover { background: #3182ce; }
+        .undo-toast-close { background: none; color: #a0aec0; border: none; cursor: pointer; font-size: 1.1rem; padding: 0; line-height: 1; }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span style="color:#d9534f; font-weight:bold;">ADMIN</span>: System Manager</div>
+        <div class="nav-links">
+            <a href="admin-dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun Panel</h2></div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">ADMINISTRATION</p>
+                <a href="admin-dashboard.html" class="sidebar-link"><i class="ti ti-layout-dashboard"></i><span>Home</span></a>
+                <a href="admin-participants.html" class="sidebar-link active"><i class="ti ti-users"></i><span>Participants</span></a>
+                <a href="admin-events.html" class="sidebar-link"><i class="ti ti-calendar-event"></i><span>Events</span></a>
+                <a href="admin-payments.html" class="sidebar-link"><i class="ti ti-receipt"></i><span>Payments</span></a>
+            </div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">RECORDS</p>
+                <a href="admin-certificates.html" class="sidebar-link"><i class="ti ti-certificate"></i><span>Certificates</span></a>
+            </div>
+            <a href="login.html" class="sidebar-link sidebar-logout"><i class="ti ti-logout"></i><span>Log Out</span></a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">MANAGE PARTICIPANTS</h1>
+
+                <input type="text" id="participant-search" class="search-bar"
+                    placeholder="Search by email, event name, or payment method...">
+
+                <div class="table-responsive">
+                    <table class="activity-table">
+                        <thead>
+                            <tr>
+                                <th>USER EMAIL</th>
+                                <th>EVENT</th>
+                                <th>SHIRT</th>
+                                <th>DATE</th>
+                                <th>PAYMENT METHOD</th>
+                                <th>PROOF</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Proof Modal -->
+    <div class="proof-modal-overlay" id="proof-modal">
+        <div class="proof-modal">
+            <div class="proof-modal-header">
+                <h3><i class="ti ti-photo"></i> Proof of Payment</h3>
+                <button class="close-proof-modal" onclick="closeProofModal()">&times;</button>
+            </div>
+            <div class="proof-modal-body" id="proof-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Undo Toast -->
+    <div class="undo-toast" id="undo-toast">
+        <div class="undo-toast-left">
+            <i class="ti ti-trash"></i>
+            <span id="undo-toast-msg">Participant deleted.</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button class="undo-toast-btn" onclick="undoDeleteParticipant()"><i class="ti ti-arrow-back-up"></i> Undo</button>
+            <button class="undo-toast-close" onclick="hideParticipantUndoToast()">&times;</button>
+        </div>
+    </div>
+
+    <script>
+        let allActivities = [];
+        let pendingParticipantDelete = null;
+        let participantUndoTimer = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle  = document.getElementById('sidebar-toggle');
+            const sidebar        = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger      = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth <= 768) toggleSidebar(); });
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+
+            allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            loadTable();
+        });
+
+        const searchInput = document.getElementById('participant-search');
+        searchInput.addEventListener('input', (e) => loadTable(e.target.value));
+
+        function loadTable(filter = '') {
+            allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const tableBody = document.getElementById('admin-table-body');
+
+            const methodIconMap = {
+                'GCash':         'ti-device-mobile-dollar',
+                'Maya':          'ti-credit-card',
+                'Bank Transfer': 'ti-building-bank',
+                'Cash on-site':  'ti-cash'
+            };
+
+            const filteredData = allActivities.filter(a =>
+                a.userEmail.toLowerCase().includes(filter.toLowerCase())   ||
+                a.event.toLowerCase().includes(filter.toLowerCase())       ||
+                (a.paymentMethod || '').toLowerCase().includes(filter.toLowerCase())
+            );
+
+            if (filteredData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#999;">No participants found.</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            filteredData.forEach((item) => {
+                const realIndex   = allActivities.findIndex(a => a === item);
+                const statusClass = item.status.toLowerCase();
+                const method      = item.paymentMethod || 'N/A';
+                const hasProof    = !!item.proofOfPayment;
+                const methodIcon  = methodIconMap[method] || 'ti-cash';
+
+                let actionsHTML = '';
+                if (item.status === 'PENDING') {
+                    actionsHTML = `
+                        <button class="admin-btn approve-btn" onclick="updateStatus(${realIndex}, 'APPROVED')">
+                            <i class="ti ti-check"></i> Approve
+                        </button>
+                        <button class="admin-btn reject-btn" onclick="updateStatus(${realIndex}, 'REJECTED')">
+                            <i class="ti ti-x"></i> Reject
+                        </button>
+                        <button class="admin-btn delete-participant-btn" onclick="deleteParticipant(${realIndex})">
+                            <i class="ti ti-trash"></i> Delete
+                        </button>`;
+                } else if (item.status === 'APPROVED') {
+                    actionsHTML = `
+                        <span style="color:#0c5460; font-style:italic; font-size:0.8rem;">Awaiting user payment</span>
+                        <button class="admin-btn delete-participant-btn" style="margin-left:6px;" onclick="deleteParticipant(${realIndex})">
+                            <i class="ti ti-trash"></i> Delete
+                        </button>`;
+                } else if (item.status === 'REJECTED') {
+                    actionsHTML = `
+                        <span style="color:#721c24; font-style:italic; font-size:0.8rem;">Rejected</span>
+                        <button class="admin-btn delete-participant-btn" style="margin-left:6px;" onclick="deleteParticipant(${realIndex})">
+                            <i class="ti ti-trash"></i> Delete
+                        </button>`;
+                } else if (item.status === 'ACCEPTED') {
+                    actionsHTML = `
+                        <button class="admin-btn finish-btn" onclick="updateStatus(${realIndex}, 'FINISH')">
+                            <i class="ti ti-flag"></i> Mark Finished
+                        </button>
+                        <button class="admin-btn delete-participant-btn" onclick="deleteParticipant(${realIndex})">
+                            <i class="ti ti-trash"></i> Delete
+                        </button>`;
+                } else if (item.status === 'FINISH') {
+                    const userCertificates = JSON.parse(localStorage.getItem('userCertificates')) || [];
+                    const existingCert = userCertificates.find(c => c.userEmail === item.userEmail && c.event === item.event);
+
+                    if (!existingCert) {
+                        actionsHTML = `
+                            <button class="admin-btn finish-btn"
+                                style="background:#d4af37; color:#333;"
+                                onclick="window.location.href='admin-certificates.html?email=${encodeURIComponent(item.userEmail)}&event=${encodeURIComponent(item.event)}&index=${realIndex}'">
+                                <i class="ti ti-certificate"></i> Issue Certificate
+                            </button>
+                            <button class="admin-btn delete-participant-btn" onclick="deleteParticipant(${realIndex})">
+                                <i class="ti ti-trash"></i> Delete
+                            </button>`;
+                    } else {
+                        const certStatusLabel = existingCert.status || 'ISSUED';
+                        actionsHTML = `
+                            <span class="status-pill pill-${certStatusLabel.toLowerCase()}" style="margin-right:6px;">CERT: ${certStatusLabel}</span>
+                            <button class="admin-btn finish-btn" style="background:#8ba1b1;" onclick="window.location.href='admin-certificates.html'">
+                                <i class="ti ti-settings"></i> Manage Certificate
+                            </button>
+                            <button class="admin-btn delete-participant-btn" onclick="deleteParticipant(${realIndex})">
+                                <i class="ti ti-trash"></i> Delete
+                            </button>`;
+                    }
+                } else {
+                    actionsHTML = `
+                        <span style="color:#999; font-style:italic; font-size:0.8rem;">Finalized</span>
+                        <button class="admin-btn delete-participant-btn" style="margin-left:6px;" onclick="deleteParticipant(${realIndex})">
+                            <i class="ti ti-trash"></i> Delete
+                        </button>`;
+                }
+
+                tableBody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:600;">${item.userEmail}</td>
+                        <td>${item.event}</td>
+                        <td>${item.category || '—'}</td>
+                        <td>${item.date}</td>
+                        <td>
+                            <span class="method-tag">
+                                <i class="ti ${methodIcon}"></i> ${method}
+                            </span>
+                        </td>
+                        <td>
+                            ${hasProof
+                                ? `<button class="proof-btn" onclick="viewProof(${realIndex})">
+                                       <i class="ti ti-eye"></i> View
+                                   </button>`
+                                : `<button class="proof-btn no-proof" disabled>
+                                       <i class="ti ti-photo-off"></i> None
+                                   </button>`
+                            }
+                        </td>
+                        <td><span class="status-pill pill-${statusClass}">${item.status}</span></td>
+                        <td>${actionsHTML}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function updateStatus(index, newStatus) {
+            allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            if (!allActivities[index]) { alert("Record not found."); return; }
+            allActivities[index].status = newStatus.toUpperCase();
+            localStorage.setItem('userActivities', JSON.stringify(allActivities));
+            alert("Status updated to " + newStatus);
+            loadTable(searchInput.value);
+        }
+
+        function deleteParticipant(index) {
+            allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const item = allActivities[index];
+            if (!item) { alert("Record not found."); return; }
+
+            // Store for undo with its original index
+            pendingParticipantDelete = { item: { ...item }, index };
+
+            // Remove immediately
+            allActivities.splice(index, 1);
+            localStorage.setItem('userActivities', JSON.stringify(allActivities));
+            loadTable(searchInput.value);
+
+            // Show undo toast
+            document.getElementById('undo-toast-msg').textContent = '"' + item.userEmail + '" removed from "' + item.event + '".';
+            document.getElementById('undo-toast').classList.add('show');
+
+            if (participantUndoTimer) clearTimeout(participantUndoTimer);
+            participantUndoTimer = setTimeout(() => {
+                pendingParticipantDelete = null;
+                hideParticipantUndoToast();
+            }, 5000);
+        }
+
+        function undoDeleteParticipant() {
+            if (!pendingParticipantDelete) return;
+            allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            // Re-insert at original position (or append if index is out of range)
+            const idx = Math.min(pendingParticipantDelete.index, allActivities.length);
+            allActivities.splice(idx, 0, pendingParticipantDelete.item);
+            localStorage.setItem('userActivities', JSON.stringify(allActivities));
+            pendingParticipantDelete = null;
+            if (participantUndoTimer) clearTimeout(participantUndoTimer);
+            hideParticipantUndoToast();
+            loadTable(searchInput.value);
+        }
+
+        function hideParticipantUndoToast() {
+            document.getElementById('undo-toast').classList.remove('show');
+        }
+
+        function viewProof(idx) {
+            allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const item = allActivities[idx];
+            if (!item || !item.proofOfPayment) return;
+
+            const body = document.getElementById('proof-modal-body');
+            const isImage = item.proofOfPayment.startsWith('data:image');
+
+            body.innerHTML = isImage
+                ? `<img src="${item.proofOfPayment}" alt="Proof of Payment">
+                   <div class="proof-modal-meta">
+                       <p><strong>User:</strong> ${item.userEmail}</p>
+                       <p><strong>Event:</strong> ${item.event}</p>
+                       <p><strong>Method:</strong> ${item.paymentMethod || 'N/A'}</p>
+                       <p><strong>Amount:</strong> &#8369;${((item.amount === undefined || item.amount === null || isNaN(parseFloat(item.amount))) ? 500 : parseFloat(item.amount)).toLocaleString()}.00</p>
+                       ${item.transactionRef ? `<p><strong>Reference #:</strong> ${item.transactionRef}</p>` : ''}
+                   </div>`
+                : `<p style="color:#888; font-style:italic; padding:20px;">Non-image proof file attached.</p>`;
+
+            document.getElementById('proof-modal').classList.add('active');
+        }
+
+        function closeProofModal() {
+            document.getElementById('proof-modal').classList.remove('active');
+        }
+
+        document.getElementById('proof-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeProofModal();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun Admin - Events</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        .events-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+        .event-admin-card { background: white; border-radius: 12px; overflow: hidden; border: 1.5px solid #e2e8f0; transition: 0.2s; }
+        .event-admin-card:hover { border-color: #8ba1b1; box-shadow: 0 4px 12px rgba(107,138,158,0.12); }
+        .event-admin-card-body { padding: 16px 18px; }
+        .event-admin-card h3 { font-size: 0.95rem; font-weight: 700; color: #2d3748; margin-bottom: 8px; }
+        .event-admin-meta { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+        .event-admin-meta span { font-size: 0.8rem; color: #666; display: flex; align-items: center; gap: 5px; }
+        .event-admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .edit-btn { padding: 6px 12px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 0.72rem; font-weight: 700; transition: 0.2s; display: inline-flex; align-items: center; gap: 4px; }
+        .edit-btn:hover { background: #0056b3; }
+        .delete-btn { padding: 6px 12px; background: #d9534f; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 0.72rem; font-weight: 700; transition: 0.2s; display: inline-flex; align-items: center; gap: 4px; }
+        .delete-btn:hover { background: #c9302c; }
+
+        .event-card-img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .event-card-img-placeholder {
+            width: 100%;
+            height: 130px;
+            background: linear-gradient(135deg, #eaf0f5, #dce8f0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #b0bec5;
+            font-size: 2.2rem;
+        }
+
+        .add-event-form { background: #f8fafc; border-radius: 12px; padding: 24px; border: 1.5px solid #e2e8f0; margin-bottom: 24px; }
+        .add-event-form h3 { font-size: 0.95rem; font-weight: 700; color: #2d3748; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+        .add-event-btn { padding: 12px 24px; background: linear-gradient(135deg, #28a745, #20c049); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 700; transition: 0.2s; letter-spacing: 0.5px; }
+        .add-event-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Image Upload Field */
+        .img-upload-area {
+            border: 2px dashed #c5d5e0;
+            border-radius: 8px;
+            padding: 18px 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafcff;
+            position: relative;
+        }
+        .img-upload-area:hover { border-color: #8ba1b1; background: #e8f0f7; }
+        .img-upload-area i { font-size: 1.8rem; color: #8ba1b1; display: block; margin-bottom: 4px; }
+        .img-upload-area p { color: #666; font-size: 0.82rem; font-weight: 600; margin: 0; }
+        .img-upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .img-upload-preview { display: none; margin-top: 10px; position: relative; }
+        .img-upload-preview.show { display: block; }
+        .img-upload-preview img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 6px; border: 1px solid #dde3e9; }
+        .img-upload-remove {
+            position: absolute; top: 4px; right: 4px;
+            background: rgba(220,53,69,0.9); color: white; border: none;
+            border-radius: 50%; width: 24px; height: 24px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 0.7rem; transition: 0.2s;
+        }
+        .img-upload-remove:hover { background: #dc3545; }
+
+        /* Edit Modal */
+        .edit-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .edit-modal-overlay.active { display: flex; }
+        .edit-modal {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 560px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+        .edit-modal-header {
+            background: linear-gradient(135deg, #5a7991, #8ba1b1);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .edit-modal-header h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+        .edit-modal-body { padding: 20px; }
+        .edit-modal-footer {
+            padding: 14px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .close-edit-modal {
+            background: none; border: none; color: white; font-size: 1.4rem;
+            cursor: pointer; width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center; border-radius: 4px;
+        }
+        .close-edit-modal:hover { background: rgba(255,255,255,0.2); }
+        .save-edit-btn { padding: 10px 22px; background: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; }
+        .save-edit-btn:hover { background: #218838; }
+        .cancel-edit-btn { padding: 10px 22px; background: #e2e8f0; color: #555; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; }
+        .cancel-edit-btn:hover { background: #cbd5e0; }
+
+        /* Undo Toast */
+        .undo-toast {
+            display: none;
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2d3748;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            align-items: center;
+            gap: 14px;
+            z-index: 9999;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+            min-width: 260px;
+            justify-content: space-between;
+        }
+        .undo-toast.show { display: flex; }
+        .undo-toast-left { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; }
+        .undo-toast-left i { color: #fc8181; }
+        .undo-toast-btn { background: #4299e1; color: white; border: none; padding: 5px 13px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 0.78rem; white-space: nowrap; transition: 0.2s; }
+        .undo-toast-btn:hover { background: #3182ce; }
+        .undo-toast-close { background: none; color: #a0aec0; border: none; cursor: pointer; font-size: 1.1rem; padding: 0; line-height: 1; }
+
+        @media (max-width: 768px) {
+            .events-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span class="admin-text">ADMIN</span>: System Manager</div>
+        <div class="nav-links">
+            <a href="admin-dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun Panel</h2></div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">ADMINISTRATION</p>
+                <a href="admin-dashboard.html" class="sidebar-link"><i class="ti ti-layout-dashboard"></i><span>Home</span></a>
+                <a href="admin-participants.html" class="sidebar-link"><i class="ti ti-users"></i><span>Participants</span></a>
+                <a href="admin-events.html" class="sidebar-link active"><i class="ti ti-calendar-event"></i><span>Events</span></a>
+                <a href="admin-payments.html" class="sidebar-link"><i class="ti ti-receipt"></i><span>Payments</span></a>
+            </div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">RECORDS</p>
+                <a href="admin-certificates.html" class="sidebar-link"><i class="ti ti-certificate"></i><span>Certificates</span></a>
+            </div>
+            <a href="login.html" class="sidebar-link sidebar-logout"><i class="ti ti-logout"></i><span>Log Out</span></a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">MANAGE EVENTS</h1>
+
+                <!-- Add Event Form -->
+                <div class="add-event-form">
+                    <h3><i class="ti ti-calendar-plus" style="color:#28a745;"></i> Add New Event</h3>
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label>Event Name</label>
+                            <input type="text" id="event-name-input" placeholder="e.g. City Marathon 2025">
+                        </div>
+                        <div class="input-group">
+                            <label>Event Date</label>
+                            <input type="date" id="event-date-input">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="input-group" style="grid-column: span 2;">
+                            <label>Venue</label>
+                            <input type="text" id="event-location-input" placeholder="e.g. Rizal Park, Manila">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label>Description</label>
+                            <input type="text" id="event-desc-input" placeholder="e.g. 5KM Fun Run">
+                        </div>
+                        <div class="input-group">
+                            <label>Available Slots</label>
+                            <input type="number" id="event-slots-input" placeholder="500" value="500">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label>Registration Fee</label>
+                            <input type="number" id="event-fee-input" placeholder="500" value="500">
+                        </div>
+                        <div></div>
+                    </div>
+                    <!-- Event Image Upload -->
+                    <div class="input-group" style="margin-bottom: 16px;">
+                        <label>Event Image <span style="font-weight:400; color:#888; font-size:0.78rem;">(Optional)</span></label>
+                        <div class="img-upload-area" id="img-upload-area">
+                            <i class="ti ti-photo-up"></i>
+                            <p>Click to upload event banner / photo</p>
+                            <input type="file" id="event-image-input" accept="image/*" onchange="handleEventImageUpload(event)">
+                        </div>
+                        <div class="img-upload-preview" id="img-upload-preview">
+                            <img id="img-upload-preview-img" src="" alt="Event Image Preview">
+                            <button class="img-upload-remove" onclick="removeEventImage()" title="Remove image"><i class="ti ti-x"></i></button>
+                        </div>
+                    </div>
+                    <button class="add-event-btn" onclick="addEvent()">
+                        <i class="ti ti-plus"></i> ADD EVENT
+                    </button>
+                </div>
+
+                <!-- Events Grid -->
+                <h3 class="section-subtitle">EXISTING EVENTS</h3>
+                <div class="events-grid" id="events-grid"></div>
+
+                <!-- Past Events / Event History -->
+                <div class="past-events-section">
+                    <h3 class="section-subtitle"><i class="ti ti-history"></i> PAST EVENTS</h3>
+                    <p style="font-size:0.8rem; color:#888; margin-top:-8px; margin-bottom:14px;">
+                        Custom events automatically move here once their event date has passed. Default/sample events never expire.
+                    </p>
+                    <div class="past-events-grid" id="past-events-grid"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Event Modal -->
+    <div class="edit-modal-overlay" id="edit-modal">
+        <div class="edit-modal">
+            <div class="edit-modal-header">
+                <h3><i class="ti ti-pencil"></i> Edit Event</h3>
+                <button class="close-edit-modal" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="edit-modal-body">
+                <input type="hidden" id="edit-event-id">
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Event Name</label>
+                        <input type="text" id="edit-name" placeholder="Event name">
+                    </div>
+                    <div class="input-group">
+                        <label>Event Date</label>
+                        <input type="date" id="edit-date">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group" style="grid-column: span 2;">
+                        <label>Venue</label>
+                        <input type="text" id="edit-location" placeholder="Venue">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Description</label>
+                        <input type="text" id="edit-desc" placeholder="Description">
+                    </div>
+                    <div></div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Registration Fee</label>
+                        <input type="number" id="edit-fee">
+                    </div>
+                    <div class="input-group">
+                        <label>Available Slots</label>
+                        <input type="number" id="edit-slots">
+                    </div>
+                </div>
+            </div>
+            <div class="edit-modal-footer">
+                <button class="cancel-edit-btn" onclick="closeEditModal()">Cancel</button>
+                <button class="save-edit-btn" onclick="saveEditModal()"><i class="ti ti-check"></i> Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Undo Toast -->
+    <div class="undo-toast" id="undo-toast">
+        <div class="undo-toast-left">
+            <i class="ti ti-trash"></i>
+            <span id="undo-toast-msg">Event deleted.</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button class="undo-toast-btn" onclick="undoDeleteEvent()"><i class="ti ti-arrow-back-up"></i> Undo</button>
+            <button class="undo-toast-close" onclick="hideUndoToast()">&times;</button>
+        </div>
+    </div>
+
+    <script>
+        let eventImageBase64 = null;
+        let pendingDeleteData = null;
+        let undoTimer = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle  = document.getElementById('sidebar-toggle');
+            const sidebar        = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger      = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth <= 768) toggleSidebar(); });
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+
+            // Close edit modal on overlay click
+            document.getElementById('edit-modal').addEventListener('click', function(e) {
+                if (e.target === this) closeEditModal();
+            });
+
+            renderEvents();
+        });
+
+        function handleEventImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { alert('Please upload an image file.'); return; }
+            if (file.size > 5 * 1024 * 1024) { alert('File too large. Maximum 5MB.'); return; }
+
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                eventImageBase64 = ev.target.result;
+                document.getElementById('img-upload-preview-img').src = eventImageBase64;
+                document.getElementById('img-upload-preview').classList.add('show');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeEventImage() {
+            eventImageBase64 = null;
+            document.getElementById('img-upload-preview').classList.remove('show');
+            document.getElementById('img-upload-preview-img').src = '';
+            document.getElementById('event-image-input').value = '';
+        }
+
+        function renderEvents() {
+            // getActiveEvents() (from events-data.js) merges permanent default
+            // events with active custom events, auto-moving any expired custom
+            // events into Past Events, and attaches a live status to each.
+            const allEvents = getActiveEvents();
+            const grid      = document.getElementById('events-grid');
+
+            grid.innerHTML = '';
+            allEvents.forEach((event) => {
+                const formattedDate = formatEventDate(event.date);
+
+                const imgHtml = event.image
+                    ? `<img src="${event.image}" alt="${event.name}" class="event-card-img">`
+                    : `<div class="event-card-img-placeholder"><i class="ti ti-photo"></i></div>`;
+
+                grid.innerHTML += `
+                    <div class="event-admin-card">
+                        ${imgHtml}
+                        <div class="event-admin-card-body">
+                            <div style="display:flex; justify-content:flex-end; align-items:flex-start; gap:8px; margin-bottom:6px;">
+                                ${event.status ? `<span class="event-status-badge ${statusBadgeClass(event.status)}">${event.status}</span>` : ''}
+                            </div>
+                            <h3>${event.name}</h3>
+                            <div class="event-admin-meta">
+                                <span><i class="ti ti-calendar"></i> ${formattedDate}</span>
+                                <span><i class="ti ti-info-circle"></i> ${event.description || 'N/A'}</span>
+                                <span><i class="ti ti-map-pin"></i> ${event.venue || event.location || 'TBD'}</span>
+                                <span><i class="ti ti-coin"></i> &#8369;${event.fee || 0} &bull; ${event.slots || 'N/A'} slots available</span>
+                            </div>
+                            <div class="event-admin-actions">
+                                ${event.isDefault
+                                    ? `<span style="font-size:0.68rem; color:#888; font-style:italic; display:flex; align-items:center; gap:4px; margin-right:6px;"><i class="ti ti-lock"></i> Sample Event</span>`
+                                    : ``
+                                }
+                                <button class="edit-btn" onclick="editEvent('${event.id}')"><i class="ti ti-pencil"></i> Edit</button>
+                                <button class="delete-btn" onclick="deleteEvent('${event.id}', '${event.name.replace(/'/g, "\\'")}')"><i class="ti ti-trash"></i> Delete</button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+
+            if (allEvents.length === 0) {
+                grid.innerHTML = '<p style="color:#999; text-align:center; padding:20px; grid-column:1/-1;">No events found. Add one above.</p>';
+            }
+
+            renderPastEvents();
+        }
+
+        function renderPastEvents() {
+            const pastGrid = document.getElementById('past-events-grid');
+            const past = getPastEvents();
+
+            if (past.length === 0) {
+                pastGrid.innerHTML = '<p class="empty-state-note">No past events yet. Expired custom events will appear here automatically.</p>';
+                return;
+            }
+
+            pastGrid.innerHTML = '';
+            past.slice().reverse().forEach(event => {
+                const formattedDate = formatEventDate(event.date);
+                const participants  = getParticipantCount(event.name);
+                const imgHtml = event.image
+                    ? `<img src="${event.image}" alt="${event.name}">`
+                    : `<div class="past-event-img-placeholder"></div>`;
+
+                pastGrid.innerHTML += `
+                    <div class="past-event-card">
+                        ${imgHtml}
+                        <div class="past-event-body">
+                            <h4>${event.name}</h4>
+                            <div class="past-event-meta">
+                                <span><i class="ti ti-calendar"></i> ${formattedDate}</span>
+                                <span><i class="ti ti-users"></i> ${participants} participants</span>
+                            </div>
+                            <span class="event-status-badge ev-status-expired">Expired</span>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function addEvent() {
+            const name     = document.getElementById('event-name-input').value.trim();
+            const date     = document.getElementById('event-date-input').value;
+            const desc     = document.getElementById('event-desc-input').value.trim();
+            const location = document.getElementById('event-location-input').value.trim();
+            const fee      = parseInt(document.getElementById('event-fee-input').value) || 500;
+            const slots    = parseInt(document.getElementById('event-slots-input').value) || 500;
+
+            if (!name || !date) { alert("Please enter at least a name and date."); return; }
+
+            const events  = JSON.parse(localStorage.getItem('events')) || [];
+            const newEvent = {
+                id: 'custom-' + Date.now(),
+                name, date, description: desc, venue: location, location, fee, slots,
+                image: eventImageBase64 || null,
+                isDefault: false
+            };
+
+            events.push(newEvent);
+            localStorage.setItem('events', JSON.stringify(events));
+
+            document.getElementById('event-name-input').value     = '';
+            document.getElementById('event-date-input').value     = '';
+            document.getElementById('event-desc-input').value     = '';
+            document.getElementById('event-location-input').value = '';
+            document.getElementById('event-fee-input').value      = '500';
+            document.getElementById('event-slots-input').value    = '500';
+            removeEventImage();
+
+            renderEvents();
+            alert('Event "' + name + '" added successfully!');
+        }
+
+        // ── Edit Modal (works for both custom and default/sample events) ──
+        function editEvent(id) {
+            let event;
+            if (id.startsWith('default-')) {
+                event = getDefaultEventsMerged().find(e => e.id === id);
+            } else {
+                const events = JSON.parse(localStorage.getItem('events')) || [];
+                event = events.find(e => e.id === id);
+            }
+            if (!event) return;
+
+            document.getElementById('edit-event-id').value  = id;
+            document.getElementById('edit-name').value      = event.name || '';
+            document.getElementById('edit-date').value      = event.date || '';
+            document.getElementById('edit-desc').value      = event.description || '';
+            document.getElementById('edit-location').value  = event.venue || event.location || '';
+            document.getElementById('edit-fee').value       = event.fee || 0;
+            document.getElementById('edit-slots').value     = event.slots || 0;
+
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+        }
+
+        function saveEditModal() {
+            const id   = document.getElementById('edit-event-id').value;
+            const name = document.getElementById('edit-name').value.trim();
+            if (!name) { alert('Event name is required.'); return; }
+
+            const updatedFields = {
+                name,
+                date:        document.getElementById('edit-date').value,
+                description: document.getElementById('edit-desc').value.trim(),
+                venue:       document.getElementById('edit-location').value.trim(),
+                location:    document.getElementById('edit-location').value.trim(),
+                fee:         parseInt(document.getElementById('edit-fee').value) || 0,
+                slots:       parseInt(document.getElementById('edit-slots').value) || 0
+            };
+
+            if (id.startsWith('default-')) {
+                // Default/sample events are edited via a lightweight override
+                // layer so they can be customized without ever being deleted
+                // by the auto-expiration logic.
+                const overrides = JSON.parse(localStorage.getItem('eventOverrides')) || {};
+                overrides[id] = { ...(overrides[id] || {}), ...updatedFields };
+                localStorage.setItem('eventOverrides', JSON.stringify(overrides));
+            } else {
+                const events = JSON.parse(localStorage.getItem('events')) || [];
+                const idx    = events.findIndex(e => e.id === id);
+                if (idx === -1) { alert('Event not found.'); return; }
+                events[idx] = { ...events[idx], ...updatedFields };
+                localStorage.setItem('events', JSON.stringify(events));
+            }
+
+            closeEditModal();
+            renderEvents();
+        }
+
+        // ── Delete with Undo (works for both custom and default/sample events) ──
+        function deleteEvent(id, name) {
+            if (id.startsWith('default-')) {
+                // Soft-delete: hide the default event, but keep it recoverable via Undo
+                const deletedIds = JSON.parse(localStorage.getItem('deletedDefaultIds')) || [];
+                if (!deletedIds.includes(id)) deletedIds.push(id);
+                localStorage.setItem('deletedDefaultIds', JSON.stringify(deletedIds));
+
+                pendingDeleteData = { isDefaultDelete: true, id };
+                renderEvents();
+
+                document.getElementById('undo-toast-msg').textContent = '"' + name + '" (sample event) hidden.';
+                document.getElementById('undo-toast').classList.add('show');
+                if (undoTimer) clearTimeout(undoTimer);
+                undoTimer = setTimeout(() => { pendingDeleteData = null; hideUndoToast(); }, 5000);
+                return;
+            }
+
+            const events        = JSON.parse(localStorage.getItem('events')) || [];
+            const eventToDelete = events.find(e => e.id === id);
+            if (!eventToDelete) return;
+
+            // Store for undo
+            pendingDeleteData = { ...eventToDelete };
+
+            // Remove immediately
+            const filtered = events.filter(e => e.id !== id);
+            localStorage.setItem('events', JSON.stringify(filtered));
+            renderEvents();
+
+            // Show undo toast
+            document.getElementById('undo-toast-msg').textContent = '"' + (name || eventToDelete.name) + '" deleted.';
+            document.getElementById('undo-toast').classList.add('show');
+
+            // Auto-dismiss after 5 seconds
+            if (undoTimer) clearTimeout(undoTimer);
+            undoTimer = setTimeout(() => {
+                pendingDeleteData = null;
+                hideUndoToast();
+            }, 5000);
+        }
+
+        function undoDeleteEvent() {
+            if (!pendingDeleteData) return;
+
+            if (pendingDeleteData.isDefaultDelete) {
+                const deletedIds = (JSON.parse(localStorage.getItem('deletedDefaultIds')) || [])
+                    .filter(delId => delId !== pendingDeleteData.id);
+                localStorage.setItem('deletedDefaultIds', JSON.stringify(deletedIds));
+            } else {
+                const events = JSON.parse(localStorage.getItem('events')) || [];
+                events.push(pendingDeleteData);
+                localStorage.setItem('events', JSON.stringify(events));
+            }
+
+            pendingDeleteData = null;
+            if (undoTimer) clearTimeout(undoTimer);
+            hideUndoToast();
+            renderEvents();
+        }
+
+        function hideUndoToast() {
+            document.getElementById('undo-toast').classList.remove('show');
+        }
+    </script>
+</body>
+</html>

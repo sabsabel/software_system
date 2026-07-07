@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun - Certificates</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        .certificate-container {
+            display: grid;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .certificate-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-left: 6px solid #d4af37;
+            transition: transform 0.3s;
+        }
+
+        .certificate-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .certificate-preview {
+            background: linear-gradient(135deg, #fff8f0 0%, #fff0e6 100%);
+            padding: 30px;
+            border-bottom: 2px solid #eee;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .certificate-preview::before {
+            content: '✓';
+            position: absolute;
+            font-size: 150px;
+            color: rgba(212, 175, 55, 0.1);
+            top: -30px;
+            right: -30px;
+        }
+
+        .certificate-border {
+            border: 3px solid #d4af37;
+            padding: 20px;
+            width: 100%;
+            position: relative;
+        }
+
+        .certificate-content {
+            text-align: center;
+        }
+
+        .cert-title {
+            color: #d4af37;
+            font-size: 2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+
+        .cert-subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .cert-recipient {
+            color: #333;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .cert-achievement {
+            color: #555;
+            font-size: 0.95rem;
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+
+        .cert-date {
+            color: #888;
+            font-size: 0.85rem;
+            margin-top: 15px;
+        }
+
+        .certificate-footer {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .download-cert-btn {
+            background: #d4af37;
+            color: #333;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .download-cert-btn:hover {
+            background: #c9a227;
+            transform: translateY(-2px);
+        }
+
+        .view-pdf-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .view-pdf-btn:hover {
+            background: #0056b3;
+        }
+
+        .share-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .share-btn:hover {
+            background: #218838;
+        }
+
+        .no-certificates {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .no-certificates i {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        .cert-placeholder-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-left: 6px solid #ccc;
+            padding: 30px;
+            text-align: center;
+            color: #777;
+        }
+
+        .cert-placeholder-card.expired {
+            border-left-color: #d9534f;
+        }
+
+        .cert-placeholder-card i {
+            font-size: 2.2rem;
+            opacity: 0.5;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .cert-placeholder-card .cert-placeholder-title {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 4px;
+        }
+
+        .cert-countdown-note {
+            background: #fff3cd;
+            color: #856404;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: inline-block;
+            margin: 0 30px 15px;
+        }
+
+        .certificate-metadata {
+            padding: 0 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            padding: 15px;
+            background: #f0f7ff;
+            border-bottom: 1px solid #eee;
+        }
+
+        .metadata-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .metadata-label {
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .metadata-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .certificate-footer {
+                flex-direction: column;
+            }
+
+            .download-cert-btn, .view-pdf-btn, .share-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .certificate-metadata {
+                grid-template-columns: 1fr;
+            }
+
+            .cert-title {
+                font-size: 1.5rem;
+            }
+
+            .cert-recipient {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span id="display-role">USER</span>: <span id="display-name">Guest</span></div>
+        <div class="notif-bell-wrap">
+            <button class="notif-bell-btn" id="notif-bell-btn" type="button" title="Notifications" aria-label="Notifications">
+                <i class="ti ti-bell"></i>
+                <span class="notif-badge" id="notif-badge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header">Notifications</div>
+                <div class="notif-list" id="notif-list"></div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun</h2></div>
+            
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">MENU</p>
+                <a href="dashboard.html" class="sidebar-link">
+                    <i class="ti ti-layout-dashboard"></i>
+                    <span>Home</span>
+                </a>
+                <a href="profile.html" class="sidebar-link">
+                    <i class="ti ti-user-circle"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="payment.html" class="sidebar-link">
+                    <i class="ti ti-wallet"></i>
+                    <span>Payments</span>
+                </a>
+                <a href="certificates.html" class="sidebar-link active">
+                    <i class="ti ti-certificate"></i>
+                    <span>Certificates</span>
+                </a>
+                <a href="Eticket.html" class="sidebar-link">
+                    <i class="ti ti-ticket"></i>
+                    <span>E-Tickets</span>
+                </a>
+            </div>
+
+            <a href="index.html" class="sidebar-link sidebar-logout">
+                <i class="ti ti-logout"></i>
+                <span>Log Out</span>
+            </a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">MY CERTIFICATES</h1>
+                <p style="color: #666; margin-bottom: 25px;">Your achievement certificates for completed events</p>
+
+                <div class="certificate-container" id="certificate-list">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Hamburger Menu Toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            
+            // Close sidebar when overlay is clicked
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            // Close sidebar when a link is clicked
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth <= 768) {
+                        toggleSidebar();
+                    }
+                });
+            });
+
+            // Close sidebar on window resize if going to desktop
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+        });
+
+        const CERT_VALID_DAYS = 7;
+        const CERT_VALID_MS = CERT_VALID_DAYS * 24 * 60 * 60 * 1000;
+
+        function loadCertRecords() {
+            return JSON.parse(localStorage.getItem('userCertificates')) || [];
+        }
+
+        function saveCertRecords(certificates) {
+            localStorage.setItem('userCertificates', JSON.stringify(certificates));
+        }
+
+        // Any certificate past its download window flips to EXPIRED
+        function expireStaleCertificates(certificates) {
+            const now = Date.now();
+            let changed = false;
+            certificates.forEach(c => {
+                if (c.status === 'DOWNLOADED' && c.expiresAt && now > c.expiresAt) {
+                    c.status = 'EXPIRED';
+                    changed = true;
+                }
+            });
+            if (changed) saveCertRecords(certificates);
+            return certificates;
+        }
+
+        function formatCountdown(msRemaining) {
+            if (msRemaining <= 0) return 'Expiring...';
+            const days = Math.floor(msRemaining / (24 * 60 * 60 * 1000));
+            const hours = Math.floor((msRemaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+            return `${days}d ${hours}h remaining`;
+        }
+
+        let countdownInterval = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Set user role display
+            const userDisplayName = currentUser.firstName && currentUser.surname 
+                ? `${currentUser.firstName} ${currentUser.surname}` 
+                : currentUser.email.split('@')[0];
+            document.getElementById('display-role').textContent = 'USER';
+            document.getElementById('display-name').textContent = userDisplayName;
+            fr_initNotifBell(currentUser.email);
+
+            renderCertificates(currentUser);
+
+            // Recheck expiration every minute and refresh countdowns
+            countdownInterval = setInterval(() => renderCertificates(currentUser), 60 * 1000);
+        });
+
+        function renderCertificates(currentUser) {
+            const activities = JSON.parse(localStorage.getItem('userActivities')) || [];
+
+            // A certificate can only ever exist for events the participant has actually finished
+            const finishedActivities = activities.filter(a => 
+                a.userEmail === currentUser.email && a.status === 'FINISH'
+            );
+
+            let certificates = expireStaleCertificates(loadCertRecords());
+
+            const certContainer = document.getElementById('certificate-list');
+
+            if (finishedActivities.length === 0) {
+                certContainer.innerHTML = `
+                    <div class="no-certificates">
+                        <i class="ti ti-certificate-2"></i>
+                        <p>No certificates earned yet</p>
+                        <p style="font-size: 0.9rem;">Complete an event to earn your achievement certificate</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const safeFirst = (currentUser.firstName || '').toUpperCase();
+            const safeLast  = (currentUser.surname || '').toUpperCase();
+
+            certContainer.innerHTML = '';
+
+            finishedActivities.forEach((activity, index) => {
+                const cert = certificates.find(c => c.userEmail === activity.userEmail && c.event === activity.event);
+
+                // IF certificate_status != "Issued" (and not Downloaded/still-valid) show "Certificate not yet available."
+                if (!cert || cert.status === 'NOT_ISSUED') {
+                    certContainer.innerHTML += `
+                        <div class="cert-placeholder-card">
+                            <i class="ti ti-certificate-off"></i>
+                            <p class="cert-placeholder-title">${activity.event}</p>
+                            <p>Certificate not yet available.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (cert.status === 'EXPIRED') {
+                    certContainer.innerHTML += `
+                        <div class="cert-placeholder-card expired">
+                            <i class="ti ti-clock-off"></i>
+                            <p class="cert-placeholder-title">${activity.event}</p>
+                            <p>Certificate availability period has expired.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // cert.status is ISSUED or DOWNLOADED here → show the certificate
+                const displayDate = cert.issuedDate || activity.date;
+                const certId = cert.certId;
+                const recipientDisplay = cert.participantName
+                    ? cert.participantName.toUpperCase()
+                    : `${safeFirst} ${safeLast}`.trim() || currentUser.email.split('@')[0].toUpperCase();
+
+                const countdownNote = (cert.status === 'DOWNLOADED' && cert.expiresAt)
+                    ? `<div style="text-align:center;"><span class="cert-countdown-note" id="countdown-${index}"><i class="ti ti-hourglass"></i> ${formatCountdown(cert.expiresAt - Date.now())}</span></div>`
+                    : '';
+
+                certContainer.innerHTML += `
+                    <div class="certificate-card" id="cert-${index}">
+                        <div class="certificate-metadata">
+                            <div class="metadata-item">
+                                <span class="metadata-label">Event</span>
+                                <span class="metadata-value">${activity.event}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">Completed On</span>
+                                <span class="metadata-value">${displayDate}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">Certificate ID</span>
+                                <span class="metadata-value" style="font-family: monospace; font-size: 0.85rem;">${certId}</span>
+                            </div>
+                        </div>
+                        ${countdownNote}
+                        <div class="certificate-preview">
+                            <div class="certificate-border">
+                                <div class="certificate-content" id="cert-content-${index}">
+                                    <p class="cert-subtitle">This is proudly presented to</p>
+                                    <p class="cert-recipient">${recipientDisplay}</p>
+                                    <p class="cert-achievement">
+                                        For successfully completing and participating in<br>
+                                        <strong style="font-size: 1.1rem; color: #d4af37;">${activity.event}</strong><br>
+                                        demonstrating commitment to fitness and wellness
+                                        ${cert.notes ? `<br><br><em>${cert.notes}</em>` : ''}
+                                    </p>
+                                    <p class="cert-title">CERTIFICATE OF COMPLETION</p>
+                                    <p class="cert-date">Date: ${displayDate}</p>
+                                    <p style="color: #d4af37; margin-top: 20px; font-style: italic;">
+                                        Keep Running, Keep Growing
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="certificate-footer">
+                            <button class="share-btn" onclick="shareCertificate('${activity.event}', '${recipientDisplay}')">
+                                <i class="ti ti-share-2"></i> SHARE
+                            </button>
+                            <button class="view-pdf-btn" onclick="viewCertificatePDF('cert-${index}')">
+                                <i class="ti ti-file-pdf"></i> VIEW PDF
+                            </button>
+                            <button class="download-cert-btn" onclick="downloadCertificate('${activity.userEmail}', '${activity.event}', '${recipientDisplay}', '${displayDate}')">
+                                <i class="ti ti-download"></i> DOWNLOAD CERTIFICATE
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function viewCertificatePDF(certId) {
+            const certElement = document.getElementById(certId);
+            const printWindow = window.open('', '_blank');
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>FunRun Certificate</title>
+                    <style>
+                        body { font-family: 'Georgia', serif; margin: 0; padding: 20px; background: #f5f5f5; }
+                        .certificate-page { 
+                            background: white;
+                            padding: 40px;
+                            border: 3px solid #d4af37;
+                            max-width: 800px;
+                            margin: 20px auto;
+                            text-align: center;
+                            min-height: 600px;
+                            display: flex;
+                            flex-direction: column;
+                            justify-content: center;
+                        }
+                        .cert-title { color: #d4af37; font-size: 2.5rem; font-weight: bold; text-transform: uppercase; margin-bottom: 30px; }
+                        .cert-subtitle { color: #666; font-size: 1rem; margin-bottom: 20px; }
+                        .cert-name { font-size: 1.8rem; font-weight: bold; margin: 30px 0; }
+                        .cert-body { color: #555; line-height: 1.8; font-size: 1rem; margin: 30px 0; }
+                        .cert-date { margin-top: 40px; color: #888; }
+                    </style>
+                </head>
+                <body>
+                    <div class="certificate-page">
+                        ${certElement.innerHTML}
+                    </div>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
+        }
+
+        function downloadCertificate(userEmail, eventName, participantName, date) {
+            // Mark this certificate as downloaded and start the 7-day availability countdown
+            let certificates = loadCertRecords();
+            const idx = certificates.findIndex(c => c.userEmail === userEmail && c.event === eventName);
+
+            if (idx === -1) {
+                alert('Certificate not yet available.');
+                return;
+            }
+
+            if (certificates[idx].status === 'ISSUED') {
+                const now = Date.now();
+                certificates[idx].status = 'DOWNLOADED';
+                certificates[idx].downloadedAt = now;
+                certificates[idx].expiresAt = now + CERT_VALID_MS;
+                saveCertRecords(certificates);
+            } else if (certificates[idx].status === 'EXPIRED') {
+                alert('Certificate availability period has expired.');
+                renderCertificates(JSON.parse(localStorage.getItem('currentUser')));
+                return;
+            }
+            // If already DOWNLOADED and still within the window, allow re-download without resetting the timer.
+
+            const certData = `
+FUNRUN CERTIFICATE OF COMPLETION
+
+This certificate is proudly presented to:
+
+    ${participantName.toUpperCase()}
+
+For successfully completing and participating in:
+
+    ${eventName}
+
+Demonstrating commitment to fitness and wellness.
+
+Date of Completion: ${date}
+
+Certificate ID: ${certificates[idx].certId}
+
+Keep Running, Keep Growing
+            `;
+
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(certData));
+            element.setAttribute('download', `${eventName}-certificate-${participantName.replace(/\s+/g, '-')}.txt`);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+
+            alert(`Certificate downloaded successfully! It remains available for ${CERT_VALID_DAYS} days from now.`);
+            renderCertificates(JSON.parse(localStorage.getItem('currentUser')));
+        }
+
+        function shareCertificate(eventName, participantName) {
+            const shareText = `I just completed the ${eventName} with FunRun! Join me on my fitness journey. #FunRun #Fitness #Achievement`;
+            
+            const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+            
+            // Check if Web Share API is available
+            if (navigator.share) {
+                navigator.share({
+                    title: 'FunRun Certificate',
+                    text: shareText,
+                    url: window.location.href
+                }).catch(err => console.log('Error sharing:', err));
+            } else {
+                // Fallback: open twitter share
+                window.open(shareUrl, '_blank', 'width=550,height=420');
+            }
+        }                   
+    </script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun - Event Registration</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <style>
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 600px) {
+            .form-grid-2 { grid-template-columns: 1fr; }
+        }
+        .field-note {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span id="display-role">USER</span>: <span id="display-name">Guest</span></div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="top-nav-link">HOME</a>
+            <a href="index.html">LOGOUT</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun</h2></div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">MENU</p>
+                <a href="dashboard.html" class="sidebar-link active"><i class="ti ti-layout-dashboard"></i><span>Home</span></a>
+                <a href="profile.html" class="sidebar-link"><i class="ti ti-user-circle"></i><span>Profile</span></a>
+                <a href="payment.html" class="sidebar-link"><i class="ti ti-wallet"></i><span>Payments</span></a>
+                <a href="certificates.html" class="sidebar-link"><i class="ti ti-certificate"></i><span>Certificates</span></a>
+                <a href="Eticket.html" class="sidebar-link"><i class="ti ti-ticket"></i><span>E-Tickets</span></a>
+            </div>
+            <a href="index.html" class="sidebar-link sidebar-logout"><i class="ti ti-logout"></i><span>Log Out</span></a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <header class="form-header">
+                    <p>Registering for: <span id="dynamic-event-name" style="font-weight:bold; color:#d9534f;">Loading...</span></p>
+                    <p>Please ensure all details are correct before submitting</p>
+                    <p style="font-size:1.1rem; margin-top:8px;">REGISTRATION FEE: <span id="dynamic-event-fee" style="color:#28a745; font-weight:bold;">&#8369;0.00</span></p>
+                </header>
+
+                <form class="reg-form" id="final-reg-form">
+                    <div class="form-grid" style="grid-template-columns: 1fr !important;">
+
+                        <!-- Full Name -->
+                        <div class="input-group">
+                            <label>FULL NAME <span style="color:#d9534f;">*</span></label>
+                            <div class="form-grid-2">
+                                <div>
+                                    <input type="text" id="reg-firstname" placeholder="First Name" required>
+                                </div>
+                                <div>
+                                    <input type="text" id="reg-lastname" placeholder="Last Name" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Email Address -->
+                        <div class="input-group">
+                            <label>EMAIL ADDRESS <span style="color:#d9534f;">*</span></label>
+                            <input type="email" id="reg-email" placeholder="example@example.com" required readonly style="background:#f5f5f5;">
+                            <p class="field-note">From your account</p>
+                        </div>
+
+                        <!-- Emergency Contact Name -->
+                        <div class="input-group">
+                            <label>EMERGENCY CONTACT NAME <span style="color:#d9534f;">*</span></label>
+                            <div class="form-grid-2">
+                                <div>
+                                    <input type="text" id="reg-ec-firstname" placeholder="First Name" required>
+                                </div>
+                                <div>
+                                    <input type="text" id="reg-ec-lastname" placeholder="Last Name" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Emergency Contact Phone -->
+                        <div class="input-group">
+                            <label>EMERGENCY CONTACT PHONE NUMBER <span style="color:#d9534f;">*</span></label>
+                            <input type="tel" id="reg-ec-mobile" placeholder="(000) 000-0000" maxlength="11" required>
+                            <p class="field-note">Please enter a valid phone number.</p>
+                        </div>
+
+                        <!-- T-Shirt Size -->
+                        <div class="input-group">
+                            <label>T-SHIRT SIZE <span style="color:#d9534f;">*</span></label>
+                            <select id="user-shirt-size" required>
+                                <option value="" disabled selected>Please Select</option>
+                                <option value="XS">XS — Extra Small</option>
+                                <option value="S">S — Small</option>
+                                <option value="M">M — Medium</option>
+                                <option value="L">L — Large</option>
+                                <option value="XL">XL — Extra Large</option>
+                                <option value="2XL">2XL — Double Extra Large</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <button type="button" class="register-submit-btn" onclick="submitRegistration()">REGISTER &amp; PROCEED TO PAYMENT</button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auth guard
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser) { window.location.href = 'index.html'; return; }
+
+            // Nav badge
+            document.getElementById('display-name').textContent = (currentUser.firstName || '') + (currentUser.surname ? ' ' + currentUser.surname : '') || currentUser.email;
+            const roleEl = document.getElementById('display-role');
+            roleEl.textContent = currentUser.role === 'ADMIN' ? 'ADMIN' : 'USER';
+            if (currentUser.role === 'ADMIN') roleEl.style.color = '#d9534f';
+
+            // Pre-fill from account
+            document.getElementById('reg-email').value = currentUser.email || '';
+            if (currentUser.firstName) document.getElementById('reg-firstname').value = currentUser.firstName;
+            if (currentUser.surname)   document.getElementById('reg-lastname').value  = currentUser.surname;
+
+            // Event name & fee (matches the event the user actually clicked "Join Now" on)
+            const pendingData = JSON.parse(localStorage.getItem('pendingRegistration')) || { title: "Campus Fun Run", fee: 0 };
+            const eventNameSpan = document.getElementById('dynamic-event-name');
+            if (eventNameSpan) eventNameSpan.textContent = pendingData.title;
+            const eventFeeSpan = document.getElementById('dynamic-event-fee');
+            if (eventFeeSpan) eventFeeSpan.textContent = Number(pendingData.fee || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+            // Sidebar Toggle
+            const sidebarToggle  = document.getElementById('sidebar-toggle');
+            const sidebar        = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger      = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth <= 768) toggleSidebar(); });
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+        });
+
+        function submitRegistration() {
+            const firstName   = document.getElementById('reg-firstname').value.trim();
+            const lastName    = document.getElementById('reg-lastname').value.trim();
+            const email       = document.getElementById('reg-email').value.trim();
+            const ecFirstName = document.getElementById('reg-ec-firstname').value.trim();
+            const ecLastName  = document.getElementById('reg-ec-lastname').value.trim();
+            const ecMobile    = document.getElementById('reg-ec-mobile').value.trim();
+            const shirtSize   = document.getElementById('user-shirt-size').value;
+
+            if (!firstName)   { alert("Please enter your first name."); return; }
+            if (!lastName)    { alert("Please enter your last name."); return; }
+            if (!ecFirstName) { alert("Please enter your emergency contact's first name."); return; }
+            if (!ecLastName)  { alert("Please enter your emergency contact's last name."); return; }
+            if (!ecMobile || ecMobile.length < 10) { alert("Please enter a valid emergency contact phone number."); return; }
+            if (!shirtSize)   { alert("Please select a T-shirt size."); return; }
+
+            const pendingData   = JSON.parse(localStorage.getItem('pendingRegistration')) || { title: "Campus Fun Run", fee: 0 };
+            const eventFee      = Number(pendingData.fee) || 0;
+            const currentUser   = JSON.parse(localStorage.getItem('currentUser'));
+            const allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+
+            const isDuplicate = allActivities.some(act =>
+                act.userEmail === currentUser.email &&
+                act.event === pendingData.title
+            );
+
+            if (isDuplicate) {
+                alert("You are already registered for this event. Each user can only register once per event.");
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            const refNumber = 'FRN-' + Date.now().toString(36).toUpperCase();
+
+            const newEntry = {
+                userEmail:   currentUser.email,
+                event:       pendingData.title,
+                firstName:   firstName,
+                lastName:    lastName,
+                ecName:      ecFirstName + ' ' + ecLastName,
+                ecMobile:    ecMobile,
+                category:    shirtSize,
+                amount:      eventFee,
+                refNumber:   refNumber,
+                date:        new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+                status:      "PENDING"
+            };
+
+            allActivities.push(newEntry);
+            localStorage.setItem('userActivities', JSON.stringify(allActivities));
+
+            localStorage.setItem('pendingPayment', JSON.stringify({
+                event:     pendingData.title,
+                amount:    eventFee,
+                refNumber: refNumber,
+                userEmail: currentUser.email,
+                shirtSize: shirtSize
+            }));
+
+            window.location.href = 'payment.html';
+        }
+    </script>
+</body>
+</html>

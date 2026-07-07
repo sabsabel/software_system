@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun Admin - Payments</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <style>
+        .payment-stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .payment-stat-pill {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            box-shadow: 0 2px 8px rgba(107,138,158,0.08);
+            border: 1px solid #edf2f7;
+        }
+
+        .payment-stat-pill i { font-size: 1.2rem; color: #8ba1b1; }
+        .payment-stat-num { font-size: 1.6rem; font-weight: 800; color: #2d3748; line-height: 1; }
+        .payment-stat-lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.8px; color: #a0aec0; font-weight: 600; }
+
+        /* Payment proof thumbnail */
+        .proof-thumb {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .proof-thumb img {
+            width: 34px;
+            height: 34px;
+            object-fit: cover;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .proof-thumb img:hover { transform: scale(1.15); }
+
+        /* Proof Lightbox Modal */
+        .proof-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.78);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .proof-lightbox.active { display: flex; }
+        .proof-lightbox-inner {
+            background: white;
+            border-radius: 12px;
+            max-width: 540px;
+            width: 90%;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .proof-lightbox-header {
+            background: linear-gradient(135deg, #2e4657, #5a7991);
+            color: white;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .close-lightbox {
+            background: none; border: none; color: white;
+            font-size: 1.3rem; cursor: pointer; width: 26px; height: 26px;
+            display: flex; align-items: center; justify-content: center; border-radius: 4px;
+        }
+        .close-lightbox:hover { background: rgba(255,255,255,0.2); }
+        .proof-lightbox-body { padding: 18px; text-align: center; }
+        .proof-lightbox-body img { max-width: 100%; max-height: 380px; border-radius: 8px; object-fit: contain; }
+        .proof-lightbox-meta { margin-top: 12px; padding: 10px; background: #f8fafc; border-radius: 8px; font-size: 0.82rem; text-align: left; color: #555; }
+        .proof-lightbox-meta p { margin-bottom: 3px; }
+
+        /* Status badges */
+        .pay-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 3px 9px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .pay-status.pending  { background: #fff3cd; color: #856404; }
+        .pay-status.approved { background: #d1ecf1; color: #0c5460; }
+        .pay-status.paid     { background: #d4edda; color: #155724; }
+        .pay-status.rejected { background: #f8d7da; color: #721c24; }
+        .pay-status.finish   { background: #cce5ff; color: #004085; }
+
+        /* Real payment-log status (Paid / Pending / Refunded / Failed) */
+        .fund-status { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.3px; }
+        .fund-status.fund-paid     { background:#d4edda; color:#155724; }
+        .fund-status.fund-pending  { background:#fff3cd; color:#856404; }
+        .fund-status.fund-refunded { background:#d1ecf1; color:#0c5460; }
+        .fund-status.fund-failed   { background:#f8d7da; color:#721c24; }
+
+        .refund-btn {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 5px 10px; border-radius: 6px; border: 1.5px solid #b8daea;
+            background: white; color: #0c5460; font-size: 0.72rem; font-weight: 700;
+            cursor: pointer; transition: all .15s;
+        }
+        .refund-btn:hover { background: #e6f3f8; }
+
+        .refund-locked-note {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 5px 10px; border-radius: 6px; border: 1.5px dashed #d8dee4;
+            background: #f7f8fa; color: #a0aab3; font-size: 0.72rem; font-weight: 700;
+            cursor: not-allowed;
+        }
+
+        /* Method tag */
+        .method-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: #eaf0f5;
+            color: #5a7991;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 0.68rem;
+            font-weight: 700;
+        }
+
+        /* Filters row */
+        .filter-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 1.5px solid #dde3e9;
+            border-radius: 7px;
+            background: white;
+            font-size: 0.82rem;
+            color: #444;
+            outline: none;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .filter-select:focus { border-color: #8ba1b1; }
+
+        .search-bar {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1.5px solid #dde3e9;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            background: #f7fafc;
+            outline: none;
+            transition: 0.2s;
+            min-width: 180px;
+        }
+        .search-bar:focus { border-color: #8ba1b1; background: white; }
+
+        .export-btn {
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .export-btn:hover { background: #218838; transform: translateY(-1px); }
+
+        @media (max-width: 768px) {
+            .payment-stats-row { grid-template-columns: 1fr 1fr; }
+            .filter-row { flex-direction: column; align-items: stretch; }
+            .search-bar { min-width: unset; }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span class="admin-text">ADMIN</span>: System Manager</div>
+        <div class="nav-links">
+            <a href="admin-dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun Panel</h2></div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">ADMINISTRATION</p>
+                <a href="admin-dashboard.html" class="sidebar-link"><i class="ti ti-layout-dashboard"></i><span>Home</span></a>
+                <a href="admin-participants.html" class="sidebar-link"><i class="ti ti-users"></i><span>Participants</span></a>
+                <a href="admin-events.html" class="sidebar-link"><i class="ti ti-calendar-event"></i><span>Events</span></a>
+                <a href="admin-payments.html" class="sidebar-link active"><i class="ti ti-receipt"></i><span>Payments</span></a>
+            </div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">RECORDS</p>
+                <a href="admin-certificates.html" class="sidebar-link"><i class="ti ti-certificate"></i><span>Certificates</span></a>
+            </div>
+            <a href="login.html" class="sidebar-link sidebar-logout"><i class="ti ti-logout"></i><span>Log Out</span></a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">PAYMENT LOGS</h1>
+
+                <div class="payment-stats-row">
+                    <div class="payment-stat-pill">
+                        <i class="ti ti-receipt"></i>
+                        <div class="payment-stat-num" id="stat-total">0</div>
+                        <div class="payment-stat-lbl">Total Payments</div>
+                    </div>
+                    <div class="payment-stat-pill">
+                        <i class="ti ti-coins" style="color:#d4af37;"></i>
+                        <div class="payment-stat-num" id="stat-revenue" style="color:#d4af37;">&#8369;0</div>
+                        <div class="payment-stat-lbl">Total Revenue</div>
+                    </div>
+                    <div class="payment-stat-pill">
+                        <i class="ti ti-clock" style="color:#856404;"></i>
+                        <div class="payment-stat-num" id="stat-pending-pay" style="color:#856404;">0</div>
+                        <div class="payment-stat-lbl">Pending</div>
+                    </div>
+                    <div class="payment-stat-pill">
+                        <i class="ti ti-check" style="color:#155724;"></i>
+                        <div class="payment-stat-num" id="stat-verified" style="color:#155724;">0</div>
+                        <div class="payment-stat-lbl">Verified</div>
+                    </div>
+                </div>
+
+                <div class="filter-row">
+                    <input type="text" id="payment-search" class="search-bar"
+                        placeholder="Search by email, event, method...">
+                    <select class="filter-select" id="filter-method">
+                        <option value="">All Methods</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Maya">Maya</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                      
+                    </select>
+                    <select class="filter-select" id="filter-status">
+                        <option value="">All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="FINISH">Finished</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                    <select class="filter-select" id="filter-fund-status">
+                        <option value="">All Payment Logs</option>
+                        <option value="Paid">Paid</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Refunded">Refunded</option>
+                        <option value="Failed">Failed</option>
+                    </select>
+                    <button class="export-btn" onclick="exportPaymentsCSV()">
+                        <i class="ti ti-download"></i> EXPORT CSV
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="activity-table">
+                        <thead>
+                            <tr>
+                                <th>USER</th>
+                                <th>EVENT</th>
+                                <th>METHOD</th>
+                                <th>AMOUNT</th>
+                                <th>REF #</th>
+                                <th>PROOF</th>
+                                <th>DATE</th>
+                                <th>STATUS</th>
+                                <th>PAYMENT LOG</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payments-table-body"></tbody>
+                    </table>
+                </div>
+
+                <p class="payment-note">
+                    <i class="ti ti-info-circle"></i>
+                    Payment records are sourced from participant registrations. 
+                    To change payment status, visit <a href="admin-participants.html" style="color:#5a7991; font-weight:bold;">Manage Participants</a>.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Proof Lightbox Modal -->
+    <div class="proof-lightbox" id="proof-lightbox">
+        <div class="proof-lightbox-inner">
+            <div class="proof-lightbox-header">
+                <span id="lightbox-title"><i class="ti ti-photo"></i> Proof of Payment</span>
+                <button class="close-lightbox" onclick="closeLightbox()">&times;</button>
+            </div>
+            <div class="proof-lightbox-body" id="lightbox-body"></div>
+        </div>
+    </div>
+
+    <script>
+        let allPayments = [];
+
+        // Treats a genuine ₱0 (free event) as valid; only falls back to 500
+        // when the amount is truly missing/undefined/NaN (e.g. old test data).
+        // fr_safeAmount() and fr_getPaymentStatus() come from events-data.js
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle  = document.getElementById('sidebar-toggle');
+            const sidebar        = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger      = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth <= 768) toggleSidebar(); });
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+
+            // Close lightbox on overlay click
+            document.getElementById('proof-lightbox').addEventListener('click', function(e) {
+                if (e.target === this) closeLightbox();
+            });
+
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+            updateStats();
+            renderTable();
+
+            // Live refresh if data changes elsewhere (e.g. a user pays in
+            // another tab) — no reload needed.
+            fr_watchForUpdates(function() {
+                updateStats();
+                renderTable();
+            }, { pollMs: 15000 });
+        });
+
+        // Debounced filters
+        ['payment-search', 'filter-method', 'filter-status', 'filter-fund-status'].forEach(id => {
+            document.getElementById(id).addEventListener('input', renderTable);
+            document.getElementById(id).addEventListener('change', renderTable);
+        });
+
+        function updateStats() {
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const { netCollected } = getPaymentSummary();
+
+            const total    = allPayments.length;
+            const pending  = allPayments.filter(a => a.status === 'PENDING').length;
+            const verified = allPayments.filter(a => a.status === 'ACCEPTED' || a.status === 'FINISH').length;
+
+            document.getElementById('stat-total').textContent       = total;
+            document.getElementById('stat-revenue').textContent     = '₱' + netCollected.toLocaleString();
+            document.getElementById('stat-pending-pay').textContent = pending;
+            document.getElementById('stat-verified').textContent    = verified;
+        }
+
+        function renderTable() {
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+
+            const search         = document.getElementById('payment-search').value.toLowerCase();
+            const filterMethod   = document.getElementById('filter-method').value;
+            const filterStatus   = document.getElementById('filter-status').value;
+            const filterFundStat = document.getElementById('filter-fund-status').value;
+
+            const methodIconMap = {
+                'GCash':         'ti-device-mobile-dollar',
+                'Maya':          'ti-credit-card',
+                'Bank Transfer': 'ti-building-bank',
+            };
+
+            const filtered = allPayments.filter(a => {
+                const matchSearch = !search ||
+                    a.userEmail.toLowerCase().includes(search)    ||
+                    a.event.toLowerCase().includes(search)         ||
+                    (a.paymentMethod || '').toLowerCase().includes(search) ||
+                    (a.transactionRef || '').toLowerCase().includes(search);
+                const matchMethod    = !filterMethod || a.paymentMethod === filterMethod;
+                const matchStatus    = !filterStatus || a.status === filterStatus;
+                const matchFundStat  = !filterFundStat || fr_getPaymentStatus(a) === filterFundStat;
+                return matchSearch && matchMethod && matchStatus && matchFundStat;
+            });
+
+            const tbody = document.getElementById('payments-table-body');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:24px; color:#999;">No payment records match your search.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            filtered.forEach((item) => {
+                const realIndex   = allPayments.indexOf(item);
+                const method      = item.paymentMethod || '—';
+                const amount      = fr_safeAmount(item.amount);
+                const refNum      = item.transactionRef || item.refNumber || '—';
+                const hasProof    = !!item.proofOfPayment;
+                const statusClass = item.status.toLowerCase();
+                const methodIcon  = methodIconMap[method] || 'ti-cash';
+
+                const statusIconMap = {
+                    PENDING:  'ti-clock',
+                    APPROVED: 'ti-thumb-up',
+                    ACCEPTED: 'ti-check',
+                    FINISH:   'ti-flag',
+                    REJECTED: 'ti-x'
+                };
+                const statusIcon = statusIconMap[item.status] || 'ti-circle';
+
+                const fundStatus  = fr_getPaymentStatus(item);
+                const fundIconMap = { Paid: 'ti-check', Pending: 'ti-clock', Refunded: 'ti-receipt-refund', Failed: 'ti-x' };
+
+                const refundLocked = item.status === 'FINISH' || fr_isEventOver(item.event);
+
+                let actionsHTML = '<span style="color:#c0c8d0; font-size:0.72rem;">—</span>';
+                if (fundStatus === 'Paid' && refundLocked) {
+                    actionsHTML = `
+                        <span class="refund-locked-note" title="Refund is unavailable because the participant has already finished the race or the event has ended.">
+                            <i class="ti ti-lock"></i> Refund unavailable
+                        </span>`;
+                } else if (fundStatus === 'Paid') {
+                    actionsHTML = `
+                        <button class="refund-btn" onclick="markRefunded(${realIndex})">
+                            <i class="ti ti-receipt-refund"></i> Refund
+                        </button>`;
+                } else if (fundStatus === 'Refunded') {
+                    actionsHTML = `
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="refund-btn" onclick="viewRefundDetails(${realIndex})">
+                                <i class="ti ti-eye"></i> View
+                            </button>
+                            <button class="refund-btn" onclick="undoRefund(${realIndex})">
+                                <i class="ti ti-rotate"></i> Undo
+                            </button>
+                        </div>`;
+                }
+
+                const refundSub = (fundStatus === 'Refunded' && item.refundDetails)
+                    ? `<div style="font-size:0.65rem; color:#8ba1b1; margin-top:2px;">${new Date(item.refundDetails.processedAt).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })} · ${item.refundDetails.reference || ''}</div>`
+                    : '';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-size:0.8rem; font-weight:600;">${item.userEmail}</td>
+                        <td style="font-size:0.8rem;">${item.event}</td>
+                        <td>
+                            <span class="method-tag">
+                                <i class="ti ${methodIcon}"></i> ${method}
+                            </span>
+                        </td>
+                        <td style="font-weight:700; color:#d4af37;">&#8369;${amount.toLocaleString()}</td>
+                        <td style="font-family:monospace; font-size:0.72rem; color:#718096;">${refNum}</td>
+                        <td>
+                            ${hasProof
+                                ? `<div class="proof-thumb">
+                                       <img src="${item.proofOfPayment}"
+                                           alt="Proof"
+                                           onclick="openLightbox(${realIndex})"
+                                           title="Click to view full proof">
+                                   </div>`
+                                : `<span style="color:#aaa; font-size:0.75rem; font-style:italic;">No proof</span>`
+                            }
+                        </td>
+                        <td style="font-size:0.8rem;">${item.date}</td>
+                        <td>
+                            <span class="pay-status ${statusClass}">
+                                <i class="ti ${statusIcon}"></i> ${item.status}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="fund-status fund-${fundStatus.toLowerCase()}">
+                                <i class="ti ${fundIconMap[fundStatus] || 'ti-circle'}"></i> ${fundStatus}
+                            </span>
+                            ${refundSub}
+                        </td>
+                        <td>${actionsHTML}</td>
+                    </tr>`;
+            });
+        }
+
+        // Marks a paid transaction as refunded. This is stored as an explicit
+        // `paymentStatus` override on the record, independent of the
+        // registration workflow `status`, so the pie chart and totals update
+        // immediately (here and, live, on the admin dashboard in any other
+        // open tab).
+        //
+        // Refund eligibility is based on the payment log bucket (must
+        // currently be "Paid") AND on whether the race/event is already
+        // over. A registration that has reached "FINISH" (the participant
+        // already completed the race) or whose event date has already
+        // passed is locked out from refunds here, even though it still
+        // resolves to "Paid" via fr_getPaymentStatus().
+        function markRefunded(index) {
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const item = allPayments[index];
+            if (!item) { alert('Record not found.'); return; }
+
+            // Validation: only a currently "Paid" record can be refunded, and
+            // never twice — this is the duplicate-refund guard, independent
+            // of whatever the button UI currently shows.
+            const currentStatus = fr_getPaymentStatus(item);
+            if (currentStatus === 'Refunded') {
+                alert('This payment has already been refunded and cannot be refunded again.');
+                renderTable();
+                return;
+            }
+            if (currentStatus !== 'Paid') {
+                alert(`Only "Paid" transactions can be refunded. This record is currently "${currentStatus}".`);
+                return;
+            }
+
+            // Lockout: no refunds once the participant has already finished
+            // the race, or the event itself has already taken place.
+            if (item.status === 'FINISH' || fr_isEventOver(item.event)) {
+                alert('Refund is unavailable because the participant has already finished the race or the event has ended.');
+                renderTable();
+                return;
+            }
+
+            const amount = fr_safeAmount(item.amount);
+            if (!confirm(`Refund the ₱${amount.toLocaleString()} payment from "${item.userEmail}" for "${item.event}"?`)) return;
+
+            const reason = prompt('Reason for this refund (optional, shown to the user):', '') || '';
+
+            const reference   = fr_generateRefundRef();
+            const processedBy = fr_getCurrentActorName();
+            const processedAt = new Date().toISOString();
+
+            item.paymentStatus  = 'Refunded';
+            item.refundDetails  = { amount, reference, reason, processedBy, processedAt };
+
+            localStorage.setItem('userActivities', JSON.stringify(allPayments));
+
+            fr_logRefundHistory({
+                action: 'Refunded',
+                userEmail: item.userEmail,
+                event: item.event,
+                amount, reference, reason, processedBy, processedAt
+            });
+
+            updateStats();
+            renderTable();
+        }
+
+        // Reverses a refund. Kept deliberately simple (no re-charging is
+        // implied) but still fully audited: the reversal is appended to the
+        // transaction history rather than silently erasing what happened.
+        function undoRefund(index) {
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const item = allPayments[index];
+            if (!item) { alert('Record not found.'); return; }
+            if (fr_getPaymentStatus(item) !== 'Refunded') {
+                alert('This record is not currently marked as refunded.');
+                renderTable();
+                return;
+            }
+            if (!confirm(`Undo the refund for "${item.userEmail}" on "${item.event}"? The payment will be marked "Paid" again.`)) return;
+
+            const priorDetails = item.refundDetails;
+            delete item.paymentStatus;
+            delete item.refundDetails;
+            localStorage.setItem('userActivities', JSON.stringify(allPayments));
+
+            fr_logRefundHistory({
+                action: 'Refund reversed',
+                userEmail: item.userEmail,
+                event: item.event,
+                amount: fr_safeAmount(item.amount),
+                reference: (priorDetails && priorDetails.reference) || null,
+                reason: '',
+                processedBy: fr_getCurrentActorName(),
+                processedAt: new Date().toISOString()
+            });
+
+            updateStats();
+            renderTable();
+        }
+
+        // Shows the full refund audit details (amount, date, reference,
+        // reason, processing admin) for a refunded record.
+        function viewRefundDetails(index) {
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const item = allPayments[index];
+            if (!item || !item.refundDetails) { alert('No refund details found for this record.'); return; }
+            const d = item.refundDetails;
+            const when = new Date(d.processedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('lightbox-title').innerHTML = '<i class="ti ti-receipt-refund"></i> Refund Details';
+            document.getElementById('lightbox-body').innerHTML = `
+                <div style="text-align:left;">
+                    <p><strong>User:</strong> ${item.userEmail}</p>
+                    <p><strong>Event:</strong> ${item.event}</p>
+                    <p><strong>Refund Amount:</strong> &#8369;${fr_safeAmount(d.amount).toLocaleString()}</p>
+                    <p><strong>Reference #:</strong> ${d.reference || '—'}</p>
+                    <p><strong>Processed By:</strong> ${d.processedBy || '—'}</p>
+                    <p><strong>Processed On:</strong> ${when}</p>
+                    <p><strong>Reason:</strong> ${d.reason ? d.reason : '<em>No reason provided</em>'}</p>
+                </div>`;
+            document.getElementById('proof-lightbox').classList.add('active');
+        }
+
+        function openLightbox(idx) {
+            const item = allPayments[idx];
+            if (!item || !item.proofOfPayment) return;
+
+            document.getElementById('lightbox-title').innerHTML = '<i class="ti ti-photo"></i> Proof of Payment';
+            const body = document.getElementById('lightbox-body');
+            const isImg = item.proofOfPayment.startsWith('data:image');
+
+            body.innerHTML = isImg
+                ? `<img src="${item.proofOfPayment}" alt="Proof">
+                   <div class="proof-lightbox-meta">
+                       <p><strong>User:</strong> ${item.userEmail}</p>
+                       <p><strong>Event:</strong> ${item.event}</p>
+                       <p><strong>Method:</strong> ${item.paymentMethod || 'N/A'}</p>
+                       <p><strong>Amount:</strong> &#8369;${fr_safeAmount(item.amount).toLocaleString()}</p>
+                       ${item.transactionRef ? `<p><strong>Reference #:</strong> ${item.transactionRef}</p>` : ''}
+                   </div>`
+                : `<p style="color:#888; padding:20px; font-style:italic;">Non-image proof file attached.</p>`;
+
+            document.getElementById('proof-lightbox').classList.add('active');
+        }
+
+        function closeLightbox() {
+            document.getElementById('proof-lightbox').classList.remove('active');
+        }
+
+        function exportPaymentsCSV() {
+            allPayments = JSON.parse(localStorage.getItem('userActivities')) || [];
+            if (allPayments.length === 0) { alert('No payment data to export.'); return; }
+
+            const rows = [
+                ['User Email', 'Event', 'Payment Method', 'Amount', 'Ref #', 'Has Proof', 'Date', 'Status', 'Payment Log', 'Refund Reference', 'Refunded By', 'Refunded On', 'Refund Reason'],
+                ...allPayments.map(a => [
+                    a.userEmail,
+                    a.event,
+                    a.paymentMethod || 'N/A',
+                    fr_safeAmount(a.amount),
+                    a.transactionRef || a.refNumber || 'N/A',
+                    a.proofOfPayment ? 'Yes' : 'No',
+                    a.date,
+                    a.status,
+                    fr_getPaymentStatus(a),
+                    a.refundDetails ? a.refundDetails.reference : '',
+                    a.refundDetails ? a.refundDetails.processedBy : '',
+                    a.refundDetails ? a.refundDetails.processedAt : '',
+                    a.refundDetails ? a.refundDetails.reason : ''
+                ])
+            ];
+
+            const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const a   = document.createElement('a');
+            a.href     = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = 'FunRun_Payments_' + new Date().toISOString().slice(0,10) + '.csv';
+            a.click();
+        }
+    </script>
+</body>
+</html>

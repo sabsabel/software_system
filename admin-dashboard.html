@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun Admin - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <script src="events-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <style>
+        .admin-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .admin-stat-card {
+            background: linear-gradient(135deg, var(--card-bg1, #eaf0f5), var(--card-bg2, #dce8f0));
+            border-radius: 14px;
+            padding: 20px 24px;
+            border: 1px solid rgba(90,121,145,0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-icon { font-size: 1.6rem; color: #5a7991; }
+        .stat-num  { font-size: 2rem; font-weight: 800; color: #2d3748; line-height: 1; }
+        .stat-lbl  { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: #718096; font-weight: 600; }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 24px;
+        }
+
+        .recent-table-wrap { overflow-x: auto; }
+
+        .quick-actions { display: flex; flex-direction: column; gap: 12px; }
+
+        .quick-action-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #2d3748;
+            font-weight: 600;
+            font-size: 0.87rem;
+            transition: all 0.2s;
+        }
+
+        .quick-action-btn i { font-size: 1.2rem; color: #5a7991; }
+        .quick-action-btn:hover { background: #eaf0f5; border-color: #8ba1b1; transform: translateX(4px); }
+
+        /* Registration Status Breakdown */
+        .status-breakdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f4f8;
+        }
+        .status-breakdown-item:last-child { border-bottom: none; }
+        .status-breakdown-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .status-breakdown-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #444;
+            flex: 1;
+        }
+        .status-breakdown-bar-wrap {
+            flex: 2;
+            background: #edf2f7;
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .status-breakdown-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s ease;
+        }
+        .status-breakdown-count {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #555;
+            min-width: 48px;
+            text-align: right;
+        }
+
+        @media (max-width: 900px) {
+            .admin-stat-grid { grid-template-columns: repeat(2, 1fr); }
+            .admin-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Live-data indicator */
+        .analytics-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 32px;
+        }
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #28a745;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .live-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            box-shadow: 0 0 0 rgba(40,167,69,0.6);
+            animation: live-pulse 1.8s infinite;
+        }
+        @keyframes live-pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(40,167,69,0.55); }
+            70%  { box-shadow: 0 0 0 6px rgba(40,167,69,0); }
+            100% { box-shadow: 0 0 0 0 rgba(40,167,69,0); }
+        }
+        .live-updated-at { color: #a0aec0; font-weight: 500; text-transform: none; letter-spacing: 0; }
+        .chart-flash { animation: chart-flash-anim 0.7s ease; }
+        @keyframes chart-flash-anim {
+            0%   { box-shadow: 0 0 0 2px rgba(40,167,69,0.35); }
+            100% { box-shadow: 0 2px 8px rgba(107,138,158,0.08); }
+        }
+        .chart-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #a0aec0;
+            font-size: 0.85rem;
+            text-align: center;
+            gap: 6px;
+        }
+        .chart-empty-state i { font-size: 1.8rem; color: #cbd5e0; }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span class="admin-text">ADMIN</span>: System Manager</div>
+        <div class="nav-links">
+            <a href="admin-dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun Panel</h2></div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">ADMINISTRATION</p>
+                <a href="admin-dashboard.html" class="sidebar-link active"><i class="ti ti-layout-dashboard"></i><span>Home</span></a>
+                <a href="admin-participants.html" class="sidebar-link"><i class="ti ti-users"></i><span>Participants</span></a>
+                <a href="admin-events.html" class="sidebar-link"><i class="ti ti-calendar-event"></i><span>Events</span></a>
+                <a href="admin-payments.html" class="sidebar-link"><i class="ti ti-receipt"></i><span>Payments</span></a>
+            </div>
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">RECORDS</p>
+                <a href="admin-certificates.html" class="sidebar-link"><i class="ti ti-certificate"></i><span>Certificates</span></a>
+            </div>
+            <a href="login.html" class="sidebar-link sidebar-logout"><i class="ti ti-logout"></i><span>Log Out</span></a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">ADMIN OVERVIEW</h1>
+
+                <div class="admin-stat-grid">
+                    <div class="admin-stat-card" style="--card-bg1:#eaf0f5; --card-bg2:#dce8f0;">
+                        <i class="ti ti-users stat-icon"></i>
+                        <div class="stat-num" id="stat-total-users">0</div>
+                        <div class="stat-lbl">Total Registrations</div>
+                    </div>
+                    <div class="admin-stat-card" style="--card-bg1:#fff8f0; --card-bg2:#fff3e0;">
+                        <i class="ti ti-clock stat-icon" style="color:#856404;"></i>
+                        <div class="stat-num" id="stat-pending" style="color:#856404;">0</div>
+                        <div class="stat-lbl">Pending Approval</div>
+                    </div>
+                    <div class="admin-stat-card" style="--card-bg1:#f0fdf4; --card-bg2:#dcfce7;">
+                        <i class="ti ti-check stat-icon" style="color:#155724;"></i>
+                        <div class="stat-num" id="stat-accepted" style="color:#155724;">0</div>
+                        <div class="stat-lbl">Accepted</div>
+                    </div>
+                    <div class="admin-stat-card" style="--card-bg1:#f0f7ff; --card-bg2:#e0edff;">
+                        <i class="ti ti-trophy stat-icon" style="color:#d4af37;"></i>
+                        <div class="stat-num" id="stat-finished" style="color:#d4af37;">0</div>
+                        <div class="stat-lbl">Completed</div>
+                    </div>
+                </div>
+
+                <div class="admin-grid">
+                    <div>
+                        <h3 class="section-subtitle">RECENT REGISTRATIONS</h3>
+                        <div class="recent-table-wrap">
+                            <table class="activity-table">
+                                <thead>
+                                    <tr>
+                                        <th>USER</th>
+                                        <th>EVENT</th>
+                                        <th>METHOD</th>
+                                        <th>PROOF</th>
+                                        <th>STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-table-body"></tbody>
+                            </table>
+                        </div>
+                        <button class="view-all-btn" onclick="window.location.href='admin-participants.html'">
+                            VIEW ALL PARTICIPANTS
+                        </button>
+                    </div>
+
+                    <div>
+                        <h3 class="section-subtitle">QUICK ACTIONS</h3>
+                        <div class="quick-actions">
+                            <a href="admin-participants.html" class="quick-action-btn">
+                                <i class="ti ti-users"></i>
+                                <span>Manage Participants</span>
+                            </a>
+                            <a href="admin-events.html" class="quick-action-btn">
+                                <i class="ti ti-calendar-plus"></i>
+                                <span>Add / Manage Events</span>
+                            </a>
+                            <a href="admin-payments.html" class="quick-action-btn">
+                                <i class="ti ti-receipt"></i>
+                                <span>View Payment Logs</span>
+                            </a>
+                            <a href="admin-certificates.html" class="quick-action-btn">
+                                <i class="ti ti-certificate"></i>
+                                <span>Issue Certificates</span>
+                            </a>
+                        </div>
+
+                        <h3 class="section-subtitle" style="margin-top:24px;">REGISTRATION STATUS BREAKDOWN</h3>
+                        <div id="status-breakdown"></div>
+                    </div>
+                </div>
+
+                <!-- ── Dashboard Analytics ── -->
+                <div class="analytics-header">
+                    <h3 class="section-subtitle" style="margin:0;"><i class="ti ti-chart-bar"></i> DASHBOARD ANALYTICS</h3>
+                    <span class="live-indicator"><span class="live-dot"></span> Live <span class="live-updated-at" id="live-updated-at"></span></span>
+                </div>
+                <div class="analytics-grid">
+                    <div class="chart-card" id="participants-chart-card">
+                        <h3>Number of Participants per Event</h3>
+                        <p style="margin:-10px 0 12px; font-size:0.72rem; color:#a0aec0;">Active &amp; upcoming events only &mdash; completed/expired events move to Past Events automatically.</p>
+                        <div class="chart-container" id="participants-chart-wrap">
+                            <canvas id="participantsChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card" id="payment-chart-card">
+                        <h3>Payment Logs Overview</h3>
+                        <div class="chart-container chart-pie" id="payment-chart-wrap">
+                            <canvas id="paymentChart"></canvas>
+                        </div>
+                        <div class="payment-legend" id="payment-legend"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Persistent Chart.js instances — created once, then updated in place
+        // on every refresh so data changes animate smoothly instead of the
+        // chart being torn down and rebuilt.
+        let participantsChartInstance = null;
+        let paymentChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle  = document.getElementById('sidebar-toggle');
+            const sidebar        = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger      = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth <= 768) toggleSidebar(); });
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+
+            refreshDashboard();
+
+            // ── Real-time refresh ──────────────────────────────────────────
+            // Re-pulls everything from localStorage and re-renders whenever:
+            //  - another tab/page changes registrations, payments, or events
+            //    (native 'storage' event — registration, cancellation, admin
+            //    approve/reject/remove, event create/edit/delete, refunds…)
+            //  - an event's date quietly passes while this tab stays open
+            //    (polling safety-net inside fr_watchForUpdates)
+            // No page reload is ever triggered.
+            fr_watchForUpdates(function() {
+                refreshDashboard(true);
+            }, { pollMs: 15000 });
+        });
+
+        function refreshDashboard(isLiveUpdate) {
+            const activities = JSON.parse(localStorage.getItem('userActivities')) || [];
+
+            document.getElementById('stat-total-users').textContent  = activities.length;
+            document.getElementById('stat-pending').textContent      = activities.filter(a => a.status === 'PENDING').length;
+            document.getElementById('stat-accepted').textContent     = activities.filter(a => a.status === 'ACCEPTED').length;
+            document.getElementById('stat-finished').textContent     = activities.filter(a => a.status === 'FINISH').length;
+
+            // Recent registrations
+            const recent   = activities.slice(-6).reverse();
+            const tableBody = document.getElementById('recent-table-body');
+
+            const methodIconMap = {
+                'GCash':         'ti-device-mobile-dollar',
+                'Maya':          'ti-credit-card',
+                'Bank Transfer': 'ti-building-bank',
+                'Cash on-site':  'ti-cash'
+            };
+
+            if (recent.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:#999;">No registrations yet.</td></tr>';
+            } else {
+                tableBody.innerHTML = '';
+                recent.forEach(item => {
+                    const method = item.paymentMethod || 'N/A';
+                    const methodIcon = methodIconMap[method] || 'ti-cash';
+                    const statusClass = item.status.toLowerCase();
+
+                    tableBody.innerHTML += `
+                        <tr>
+                            <td style="font-size:0.8rem;">${item.userEmail}</td>
+                            <td style="font-size:0.8rem;">${item.event}</td>
+                            <td>
+                                <span style="display:inline-flex; align-items:center; gap:3px; font-size:0.72rem; font-weight:700; color:#5a7991;">
+                                    <i class="ti ${methodIcon}"></i> ${method}
+                                </span>
+                            </td>
+                            <td>
+                                ${item.proofOfPayment
+                                    ? '<span style="color:#28a745; font-size:0.72rem; font-weight:700;"><i class="ti ti-check"></i> Yes</span>'
+                                    : '<span style="color:#aaa; font-size:0.72rem;">—</span>'
+                                }
+                            </td>
+                            <td><span class="status ${statusClass}">${item.status}</span></td>
+                        </tr>`;
+                });
+            }
+
+            // Registration Status Breakdown
+            const total = activities.length || 1;
+            const statusConfig = [
+                { key: 'PENDING',  label: 'Pending',   color: '#f0a800', bg: '#fff3cd' },
+                { key: 'APPROVED', label: 'Approved',  color: '#0c5460', bg: '#d1ecf1' },
+                { key: 'ACCEPTED', label: 'Accepted',  color: '#28a745', bg: '#d4edda' },
+                { key: 'FINISH',   label: 'Completed', color: '#007bff', bg: '#cce5ff' },
+                { key: 'REJECTED', label: 'Rejected',  color: '#d9534f', bg: '#f8d7da' }
+            ];
+
+            const breakdownContainer = document.getElementById('status-breakdown');
+
+            if (activities.length === 0) {
+                breakdownContainer.innerHTML = '<p style="color:#aaa; font-size:0.82rem; font-style:italic;">No registration data yet.</p>';
+            } else {
+                breakdownContainer.innerHTML = '';
+                statusConfig.forEach(({ key, label, color }) => {
+                    const count = activities.filter(a => a.status === key).length;
+                    const pct   = Math.round((count / total) * 100);
+                    breakdownContainer.innerHTML += `
+                        <div class="status-breakdown-item">
+                            <div class="status-breakdown-dot" style="background:${color};"></div>
+                            <span class="status-breakdown-label">${label}</span>
+                            <div class="status-breakdown-bar-wrap">
+                                <div class="status-breakdown-bar" style="background:${color}; width:${pct}%;"></div>
+                            </div>
+                            <span class="status-breakdown-count">${count} <span style="color:#aaa; font-weight:400;">(${pct}%)</span></span>
+                        </div>`;
+                });
+            }
+
+            renderAnalyticsCharts();
+
+            // Live indicator timestamp + a short flash so an update is visible
+            document.getElementById('live-updated-at').textContent =
+                '· updated ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            if (isLiveUpdate) {
+                ['participants-chart-card', 'payment-chart-card'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.classList.remove('chart-flash');
+                    void el.offsetWidth; // restart animation
+                    el.classList.add('chart-flash');
+                });
+            }
+        }
+
+        // ── Dashboard Analytics: Bar chart + Pie chart (Chart.js) ──
+        // Both charts are 100% data-driven from localStorage via events-data.js:
+        //   - Bar chart:  getActiveEvents() + getRealParticipantCount() — only
+        //     active/upcoming events are shown; events that end/expire are
+        //     dropped automatically (moved into Past Events, excluded here).
+        //   - Pie chart:  getPaymentSummary() — real Paid/Pending/Refunded/
+        //     Failed counts and amounts derived from actual registration &
+        //     payment records, no sample numbers.
+        function renderAnalyticsCharts() {
+            // ---- Bar chart: participants per event (active/upcoming only) ----
+            const activeEvents = getActiveEvents().filter(ev => ev.status !== 'Expired');
+            const eventNames  = activeEvents.map(ev => ev.name);
+            const participantCounts = activeEvents.map(ev => getRealParticipantCount(ev.name));
+            const barPalette = ['#28a745', '#007bff', '#fd7e14', '#6f42c1', '#d9534f', '#17a2b8', '#e83e8c', '#20c997'];
+            const barColors  = eventNames.map((_, i) => barPalette[i % barPalette.length]);
+
+            const participantsWrap = document.getElementById('participants-chart-wrap');
+            if (eventNames.length === 0) {
+                if (participantsChartInstance) { participantsChartInstance.destroy(); participantsChartInstance = null; }
+                participantsWrap.innerHTML = `
+                    <div class="chart-empty-state">
+                        <i class="ti ti-calendar-off"></i>
+                        <span>No active or upcoming events right now.</span>
+                    </div>`;
+            } else {
+                if (!document.getElementById('participantsChart')) {
+                    participantsWrap.innerHTML = '<canvas id="participantsChart"></canvas>';
+                }
+                const barCtx = document.getElementById('participantsChart').getContext('2d');
+
+                if (participantsChartInstance) {
+                    participantsChartInstance.data.labels = eventNames;
+                    participantsChartInstance.data.datasets[0].data = participantCounts;
+                    participantsChartInstance.data.datasets[0].backgroundColor = barColors;
+                    participantsChartInstance.update();
+                } else {
+                    participantsChartInstance = new Chart(barCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: eventNames,
+                            datasets: [{
+                                label: 'Participants',
+                                data: participantCounts,
+                                backgroundColor: barColors,
+                                borderRadius: 6,
+                                maxBarThickness: 56
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 500 },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: (ctx) => `${ctx.parsed.y} registered participant${ctx.parsed.y === 1 ? '' : 's'}`
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: { ticks: { autoSkip: false, maxRotation: 30, minRotation: 0, font: { size: 10 } } },
+                                y: { beginAtZero: true, ticks: { precision: 0 } }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // ---- Pie chart: payment logs overview (real data) ----
+            const { buckets, netCollected } = getPaymentSummary();
+            const order = ['Paid', 'Pending', 'Refunded', 'Failed'];
+            const totalTx = order.reduce((sum, key) => sum + buckets[key].count, 0);
+
+            const paymentData = order.map(label => {
+                const b = buckets[label];
+                const pct = totalTx > 0 ? Math.round((b.count / totalTx) * 100) : 0;
+                return { label, count: b.count, amount: b.amount, pct, color: PAYMENT_STATUS_COLORS[label] };
+            });
+
+            const paymentWrap = document.getElementById('payment-chart-wrap');
+            const legendEl = document.getElementById('payment-legend');
+
+            if (totalTx === 0) {
+                if (paymentChartInstance) { paymentChartInstance.destroy(); paymentChartInstance = null; }
+                paymentWrap.innerHTML = `
+                    <div class="chart-empty-state">
+                        <i class="ti ti-receipt-off"></i>
+                        <span>No payment records yet.</span>
+                    </div>`;
+                legendEl.innerHTML = '';
+            } else {
+                if (!document.getElementById('paymentChart')) {
+                    paymentWrap.innerHTML = '<canvas id="paymentChart"></canvas>';
+                }
+                const pieCtx = document.getElementById('paymentChart').getContext('2d');
+                const pieValues = paymentData.map(p => p.count);
+                const pieColors = paymentData.map(p => p.color);
+
+                if (paymentChartInstance) {
+                    paymentChartInstance.data.datasets[0].data = pieValues;
+                    paymentChartInstance.data.datasets[0].backgroundColor = pieColors;
+                    paymentChartInstance.update();
+                } else {
+                    paymentChartInstance = new Chart(pieCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: paymentData.map(p => p.label),
+                            datasets: [{
+                                data: pieValues,
+                                backgroundColor: pieColors,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 500 },
+                            plugins: {
+                                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(ctx) {
+                                            const p = paymentData[ctx.dataIndex];
+                                            return `${p.label}: ${p.pct}% (${p.count} transactions, ₱${p.amount.toLocaleString()})`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Legend with percentage / transaction count / amount collected
+                legendEl.innerHTML = paymentData.map(p => `
+                    <div class="payment-legend-item">
+                        <span class="payment-legend-dot" style="background:${p.color};"></span>
+                        <span class="payment-legend-info"><strong>${p.label}</strong> &mdash; ${p.count} transaction${p.count === 1 ? '' : 's'}</span>
+                        <span class="payment-legend-value">${p.pct}% &bull; ₱${p.amount.toLocaleString()}</span>
+                    </div>
+                `).join('') + `
+                    <div class="payment-legend-item" style="border-top:1px solid #eee; padding-top:8px; margin-top:4px;">
+                        <span class="payment-legend-info"><strong>Net Amount Collected</strong></span>
+                        <span class="payment-legend-value">₱${netCollected.toLocaleString()}</span>
+                    </div>`;
+            }
+        }
+    </script>
+</body>
+</html>

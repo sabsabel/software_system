@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunRun Admin - Certificates</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <style>
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .cert-modal {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #d4af37 0%, #c9a030 100%);
+            color: #333;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #fff;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-header .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #333;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+        }
+
+        .modal-header .close-modal:hover {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .cert-preview-box {
+            background: linear-gradient(135deg, #fff8f0 0%, #fff0e6 100%);
+            border: 3px solid #d4af37;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .cert-preview-title {
+            color: #d4af37;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .cert-preview-event {
+            color: #d4af37;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .cert-preview-recipient {
+            color: #333;
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: Arial, sans-serif;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 5px rgba(212, 175, 55, 0.3);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .modal-footer {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            border-top: 1px solid #eee;
+        }
+
+        .btn-modal {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+
+        .btn-issue-cert {
+            background: #d4af37;
+            color: #333;
+        }
+
+        .btn-issue-cert:hover {
+            background: #c9a030;
+            transform: translateY(-1px);
+        }
+
+        .btn-cancel-modal {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-cancel-modal:hover {
+            background: #5a6268;
+        }
+
+        .cert-list {
+            margin-top: 40px;
+        }
+
+        .cert-list h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .cert-item {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid #d4af37;
+        }
+
+        .cert-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .cert-item h4 {
+            margin: 0;
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        .cert-item-date {
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        .cert-item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-view, .btn-delete {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.75rem;
+            transition: 0.3s;
+        }
+
+        .btn-view {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .btn-view:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background-color: #c82333;
+        }
+
+        .btn-reissue {
+            background-color: #d4af37;
+            color: #333;
+        }
+
+        .btn-reissue:hover {
+            background-color: #c9a030;
+        }
+
+        .cert-status-pill {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+            margin-left: 8px;
+        }
+
+        .cert-status-issued     { background: #d1ecf1; color: #0c5460; }
+        .cert-status-downloaded { background: #d4edda; color: #155724; }
+        .cert-status-expired    { background: #f8d7da; color: #721c24; }
+
+        .btn-create-cert {
+            background: #d4af37;
+            color: #333;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: 0.3s;
+            margin-bottom: 30px;
+        }
+
+        .btn-create-cert:hover {
+            background: #c9a030;
+            transform: translateY(-2px);
+        }
+
+        .success-message {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .no-certificates-message {
+            text-align: center;
+            padding: 30px 20px;
+            color: #999;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .cert-modal {
+                width: 95%;
+                max-height: 95vh;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-footer {
+                flex-direction: column;
+            }
+
+            .btn-modal {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <nav class="top-nav">
+        <span class="nav-logo-text">FunRun</span>
+        <div class="user-badge"><span style="color: #d9534f; font-weight: bold;">ADMIN</span>: System Manager</div>
+        <div class="nav-links">
+            <a href="admin-dashboard.html" class="top-nav-link">HOME</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header"><button class="sidebar-menu-btn" id="sidebar-toggle"><div class="hamburger"><span></span><span></span><span></span></div></button><h2>FunRun Panel</h2></div>
+            
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">ADMINISTRATION</p>
+                <a href="admin-dashboard.html" class="sidebar-link">
+                    <i class="ti ti-layout-dashboard"></i>
+                    <span>Home</span>
+                </a>
+                <a href="admin-participants.html" class="sidebar-link">
+                    <i class="ti ti-users"></i>
+                    <span>Participants</span>
+                </a>
+                <a href="admin-events.html" class="sidebar-link">
+                    <i class="ti ti-calendar-event"></i>
+                    <span>Events</span>
+                </a>
+                <a href="admin-payments.html" class="sidebar-link">
+                    <i class="ti ti-receipt"></i>
+                    <span>Payments</span>
+                </a>
+            </div>
+
+            <div class="sidebar-section">
+                <p class="sidebar-section-title">RECORDS</p>
+                <a href="admin-certificates.html" class="sidebar-link active">
+                    <i class="ti ti-certificate"></i>
+                    <span>Certificates</span>
+                </a>
+            </div>
+
+            <a href="index.html" class="sidebar-link sidebar-logout">
+                <i class="ti ti-logout"></i>
+                <span>Log Out</span>
+            </a>
+        </aside>
+
+        <main class="content-area">
+            <div class="glass-panel">
+                <h1 class="section-title">MANAGE CERTIFICATES</h1>
+                
+                <button class="btn-create-cert" onclick="openCreateCertModal()">
+                    <i class="ti ti-plus"></i> CREATE NEW CERTIFICATE
+                </button>
+
+                <div class="success-message" id="success-message"></div>
+
+                <!-- Certificates List -->
+                <div class="cert-list">
+                    <h2>Issued Certificates</h2>
+                    <div id="certificates-container">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Certificate Modal -->
+    <div class="modal-overlay" id="cert-modal">
+        <div class="cert-modal">
+            <div class="modal-header">
+                <h2><i class="ti ti-certificate"></i> CREATE CERTIFICATE</h2>
+                <button class="close-modal" onclick="closeCreateCertModal()">×</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Certificate Preview -->
+                <div class="cert-preview-box">
+                    <p style="color: #999; font-size: 0.85rem; margin-bottom: 10px;">CERTIFICATE PREVIEW</p>
+                    <div class="cert-preview-recipient" id="preview-recipient">Admin</div>
+                    <div class="cert-preview-event" id="preview-event">Midnight Marathon</div>
+                </div>
+
+                <!-- Form -->
+                <div class="form-group">
+                    <label>Participant Email:</label>
+                    <input type="email" id="cert-email" placeholder="admin@gmail.com" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Participant Name (Editable):</label>
+                        <input type="text" id="cert-name" placeholder="Full Name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Event Name (Editable):</label>
+                        <input type="text" id="cert-event" placeholder="Midnight Marathon" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Date on Certificate:</label>
+                    <input type="date" id="cert-event-date" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Achievement / Description:</label>
+                    <textarea id="cert-notes" placeholder="For successfully completing and participating in the event..."></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-modal btn-cancel-modal" onclick="closeCreateCertModal()">Cancel</button>
+                <button class="btn-modal btn-issue-cert" onclick="issueCertificate()">
+                    <i class="ti ti-check"></i> Issue Certificate
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Hamburger Menu Toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const hamburger = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768) { sidebar.classList.add('hidden'); }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('hidden');
+                sidebarOverlay.classList.toggle('active');
+                hamburger.classList.toggle('active');
+            }
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            
+            // Close sidebar when overlay is clicked
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            // Close sidebar when a link is clicked
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth <= 768) {
+                        toggleSidebar();
+                    }
+                });
+            });
+
+            // Close sidebar on window resize if going to desktop
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    sidebar.classList.remove('hidden');
+                    sidebarOverlay.classList.remove('active');
+                    hamburger.classList.remove('active');
+                }
+            });
+
+            // Load certificates list
+            loadCertificates();
+
+            // Check for URL params from participants page
+            loadFormFromParams();
+        });
+
+        function openCreateCertModal() {
+            document.getElementById('cert-modal').classList.add('active');
+        }
+
+        function closeCreateCertModal() {
+            document.getElementById('cert-modal').classList.remove('active');
+            clearForm();
+        }
+
+        function loadFormFromParams() {
+            const params = new URLSearchParams(window.location.search);
+            const email = params.get('email');
+            const event = params.get('event');
+            const index = params.get('index');
+
+            if (email && event) {
+                openCreateCertModal();
+                document.getElementById('cert-email').value = decodeURIComponent(email);
+                document.getElementById('cert-event').value = decodeURIComponent(event);
+                // Auto-fill name from email
+                const nameFromEmail = decodeURIComponent(email).split('@')[0].replace(/[._]/g, ' ').toUpperCase();
+                document.getElementById('cert-name').value = nameFromEmail;
+                document.getElementById('cert-event-date').valueAsDate = new Date();
+                
+                // Clean URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        function updateCertificatePreview() {
+            const name = document.getElementById('cert-name').value || 'RECIPIENT NAME';
+            const event = document.getElementById('cert-event').value || 'Event Name';
+            
+            document.getElementById('preview-recipient').textContent = name.toUpperCase();
+            document.getElementById('preview-event').textContent = event;
+        }
+
+        function issueCertificate() {
+            const email = document.getElementById('cert-email').value.trim();
+            const name = document.getElementById('cert-name').value.trim();
+            const event = document.getElementById('cert-event').value.trim();
+            const date = document.getElementById('cert-event-date').value;
+            const notes = document.getElementById('cert-notes').value.trim();
+
+            if (!email || !name || !event || !date) {
+                alert('Please fill in all required fields: Email, Name, Event Name, and Date.');
+                return;
+            }
+
+            // Guard: certificates may only be issued for participants marked FINISH
+            const allActivities = JSON.parse(localStorage.getItem('userActivities')) || [];
+            const isFinished = allActivities.some(a => a.userEmail === email && a.event === event && a.status === 'FINISH');
+            if (!isFinished) {
+                alert('This participant has not been marked "Finished" yet. Certificates can only be issued for finished participants.');
+                return;
+            }
+
+            let certificates = JSON.parse(localStorage.getItem('userCertificates')) || [];
+            const existingIndex = certificates.findIndex(c => c.userEmail === email && c.event === event);
+            const isReissue = existingIndex > -1;
+
+            const certificate = {
+                userEmail: email,
+                participantName: name,
+                event: event,
+                date: date,
+                notes: notes,
+                issuedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+                certId: isReissue ? certificates[existingIndex].certId : 'CERT-' + Date.now(),
+                status: 'ISSUED',
+                issuedAt: Date.now(),
+                downloadedAt: null,
+                expiresAt: null
+            };
+
+            if (isReissue) {
+                certificates[existingIndex] = certificate;
+            } else {
+                certificates.push(certificate);
+            }
+            localStorage.setItem('userCertificates', JSON.stringify(certificates));
+
+            // Show success message
+            const successMsg = document.getElementById('success-message');
+            successMsg.textContent = isReissue
+                ? `Certificate reissued to ${email} for "${event}"! Its 7-day download window has been reset.`
+                : `Certificate successfully issued to ${email} for "${event}"!`;
+            successMsg.classList.add('show');
+
+            // Close modal and clear form
+            closeCreateCertModal();
+            loadCertificates();
+
+            // Hide success message after 4 seconds
+            setTimeout(() => {
+                successMsg.classList.remove('show');
+            }, 4000);
+        }
+
+        function clearForm() {
+            document.getElementById('cert-email').value = '';
+            document.getElementById('cert-name').value = '';
+            document.getElementById('cert-event').value = '';
+            document.getElementById('cert-event-date').value = '';
+            document.getElementById('cert-notes').value = '';
+            document.getElementById('preview-recipient').textContent = 'RECIPIENT NAME';
+            document.getElementById('preview-event').textContent = 'Event Name';
+        }
+
+        function loadCertificates() {
+            // Auto-expire any certificate whose 7-day download window has passed
+            const now = Date.now();
+            let certificates = JSON.parse(localStorage.getItem('userCertificates')) || [];
+            let expiredSomething = false;
+            certificates.forEach(c => {
+                if (c.status === 'DOWNLOADED' && c.expiresAt && now > c.expiresAt) {
+                    c.status = 'EXPIRED';
+                    expiredSomething = true;
+                }
+            });
+            if (expiredSomething) localStorage.setItem('userCertificates', JSON.stringify(certificates));
+
+            const container = document.getElementById('certificates-container');
+
+            if (certificates.length === 0) {
+                container.innerHTML = '<p class="no-certificates-message">No certificates issued yet. Click "Create New Certificate" to get started.</p>';
+                return;
+            }
+
+            const statusPillMap = {
+                ISSUED:     'cert-status-issued',
+                DOWNLOADED: 'cert-status-downloaded',
+                EXPIRED:    'cert-status-expired'
+            };
+
+            container.innerHTML = '';
+            certificates.forEach((cert, index) => {
+                const certDate = new Date(cert.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+                const status = cert.status || 'ISSUED';
+                const pillClass = statusPillMap[status] || 'cert-status-issued';
+
+                container.innerHTML += `
+                    <div class="cert-item">
+                        <div class="cert-item-header">
+                            <div>
+                                <h4>${cert.event} - ${cert.participantName} <span class="cert-status-pill ${pillClass}">${status}</span></h4>
+                                <p style="margin: 5px 0 0; color: #666; font-size: 0.85rem;">Email: ${cert.userEmail}</p>
+                            </div>
+                            <div class="cert-item-date">${cert.issuedDate}</div>
+                        </div>
+                        ${cert.notes ? `<p style="margin: 8px 0; color: #555; font-size: 0.9rem;"><strong>Description:</strong> ${cert.notes}</p>` : ''}
+                        <div class="cert-item-actions">
+                            <button class="btn-view" onclick="viewCertificate(${index})">View Details</button>
+                            <button class="btn-view btn-reissue" onclick="openReissueModal(${index})">Reissue Certificate</button>
+                            <button class="btn-delete" onclick="deleteCertificate(${index})">Remove Certificate</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openReissueModal(index) {
+            const certificates = JSON.parse(localStorage.getItem('userCertificates')) || [];
+            const cert = certificates[index];
+            if (!cert) return;
+
+            openCreateCertModal();
+            document.getElementById('cert-email').value = cert.userEmail;
+            document.getElementById('cert-name').value = cert.participantName;
+            document.getElementById('cert-event').value = cert.event;
+            document.getElementById('cert-event-date').value = cert.date;
+            document.getElementById('cert-notes').value = cert.notes || '';
+            updateCertificatePreview();
+        }
+
+        function viewCertificate(index) {
+            const certificates = JSON.parse(localStorage.getItem('userCertificates')) || [];
+            const cert = certificates[index];
+            
+            const message = `
+Certificate Details
+===================================================
+Certificate ID: ${cert.certId}
+Event: ${cert.event}
+Recipient: ${cert.participantName}
+Email: ${cert.userEmail}
+Date: ${cert.date}
+Issued: ${cert.issuedDate}
+Status: ${cert.status || 'ISSUED'}
+${cert.notes ? `\nDescription:\n${cert.notes}` : ''}
+===================================================`;
+            
+            alert(message);
+        }
+
+        function deleteCertificate(index) {
+            if (confirm('Are you sure you want to delete this certificate?')) {
+                let certificates = JSON.parse(localStorage.getItem('userCertificates')) || [];
+                const cert = certificates[index];
+                certificates.splice(index, 1);
+                localStorage.setItem('userCertificates', JSON.stringify(certificates));
+                
+                const successMsg = document.getElementById('success-message');
+                successMsg.textContent = `Certificate for "${cert.event}" has been deleted.`;
+                successMsg.classList.add('show');
+                
+                loadCertificates();
+                
+                setTimeout(() => {
+                    successMsg.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // Update preview when inputs change
+        document.getElementById('cert-name').addEventListener('input', updateCertificatePreview);
+        document.getElementById('cert-event').addEventListener('input', updateCertificatePreview);
+
+        // Close modal when clicking outside
+        document.getElementById('cert-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeCreateCertModal();
+            }
+        });
+    </script>
+</body>
+</html>
